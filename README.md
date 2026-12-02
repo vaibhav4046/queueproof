@@ -4,6 +4,8 @@
 
 [![CI](https://github.com/vaibhav4046/queueproof/actions/workflows/ci.yml/badge.svg)](https://github.com/vaibhav4046/queueproof/actions/workflows/ci.yml)
 
+> 🏆 **Winner - HydraDB x Connectors Hackathon.**
+
 QueueProof retrieves work evidence through HydraDB, answers cross-source questions with
 claim-level citations, compiles a deterministic priority queue, and keeps external writes
 behind an approval boundary. Missing evidence and source contradictions stay visible instead
