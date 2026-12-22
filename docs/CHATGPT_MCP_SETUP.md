@@ -12,7 +12,10 @@ their email on QueueProof, and approve read-only access. A URL alone supports pr
 does not create a searchable listing: the verified publisher must complete OpenAI review and
 explicitly publish the approved version.
 
-## Fastest judge test: synthetic read-only demo
+## Read-only public demo (off at present)
+
+Public access on the hosted deployment is off. The demo URL returns 404. The steps below apply
+only when the operator turns public access on.
 
 Before directory approval or personal OAuth is complete, a judge can add QueueProof as a custom
 MCP server with no credentials:
@@ -20,7 +23,8 @@ MCP server with no credentials:
 - Server URL: `https://queueproof.vercel.app/mcp/demo`
 - Authentication: **No authentication**
 
-This endpoint is intentionally limited to the synthetic Helios workspace. It advertises one
+This endpoint searches the sources connected to the reviewer workspace. They can hold real work
+records and names. It uses synthetic Helios data only when no source is connected. It advertises one
 `noauth` `queueproof_search` tool plus a tiny read-only routing guide resource, enforces durable
 per-client and deployment-wide rate limits, and
 cannot sync a connector, prepare a proposal, approve a change, or execute a provider write. It is

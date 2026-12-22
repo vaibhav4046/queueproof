@@ -60,6 +60,9 @@ jobs:
       - name: Run automated tests
         run: pnpm test
 
+      - name: Run offline RAG evaluation
+        run: pnpm eval:rag
+
       - name: Run deterministic router benchmark
         run: pnpm benchmark:router
 

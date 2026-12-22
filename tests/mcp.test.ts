@@ -605,7 +605,7 @@ describe("QueueProof MCP", () => {
     expect(resourcesRpc.result?.resources).toEqual([expect.objectContaining({
       uri: "queueproof://demo/guide",
       name: "queueproof-demo-guide",
-      title: "QueueProof synthetic demo guide",
+      title: "QueueProof demo guide",
       mimeType: "application/json",
     })]);
     expect(JSON.stringify(resourcesRpc.result?.resources)).not.toMatch(
@@ -937,7 +937,8 @@ describe("QueueProof MCP", () => {
     expect(app).toContain("Run live proof");
     expect(app).toContain("relative cost unit");
     expect(app).toContain('{ type: "http", url: targetEndpoint, timeout: 60000 }');
-    expect(app).toContain("fixed to synthetic Helios data, rate-limited, and exposes one focused investigation tool");
+    expect(app).toContain("which can hold real records and names. It uses synthetic Helios data only when no source is connected.");
+    expect(app).not.toContain("no personal data");
   });
 
   it("keeps the public MCP demo answering from the bundled corpus when no reviewer workspace is provisioned", async () => {
