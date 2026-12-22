@@ -2387,7 +2387,7 @@ function AgentScreen({ workspace, setError, setNotice, readOnly, publicOrigin }:
         file: "~/.codex/config.toml",
         environment,
         note: readOnly
-          ? "Restart Codex, open /mcp, and run the synthetic AuthShield investigation. No key is required."
+          ? "Restart Codex, open /mcp, and run the AuthShield investigation. No key is required."
           : "Restart Codex, then open /mcp to confirm QueueProof is connected.",
         config: readOnly
           ? `[mcp_servers.queueproof]\nurl = "${targetEndpoint}"\ntool_timeout_sec = 60`
@@ -2398,7 +2398,7 @@ function AgentScreen({ workspace, setError, setNotice, readOnly, publicOrigin }:
         file: ".mcp.json",
         environment,
         note: readOnly
-          ? "Run claude mcp list, then ask the AuthShield question. The server is synthetic, read-only, and needs no key."
+          ? "Run claude mcp list, then ask the AuthShield question. The server is read-only and needs no key."
           : "Run claude mcp list, then use /mcp inside Claude Code.",
         config: JSON.stringify({
           mcpServers: {
@@ -2413,7 +2413,7 @@ function AgentScreen({ workspace, setError, setNotice, readOnly, publicOrigin }:
         file: ".kilocode/mcp.json",
         environment,
         note: readOnly
-          ? "Kilo connects directly to the read-only synthetic demo; no credential is stored."
+          ? "Kilo connects directly to the read-only demo; no credential is stored."
           : "Kilo reads the token from your environment and connects as a remote MCP server.",
         config: JSON.stringify({
           mcp: {
@@ -2427,7 +2427,7 @@ function AgentScreen({ workspace, setError, setNotice, readOnly, publicOrigin }:
         name: "Any HTTP MCP client",
         file: "Client settings",
         note: readOnly
-          ? "Use Streamable HTTP with no authentication. This endpoint can only search synthetic Helios evidence."
+          ? "Use Streamable HTTP with no authentication. This endpoint can only search the demo sources."
           : "Use Streamable HTTP and send your QueueProof token as a Bearer authorization header.",
         config: JSON.stringify(readOnly
           ? { url: targetEndpoint, transport: "streamable-http", authentication: "none" }
@@ -2518,7 +2518,7 @@ function AgentScreen({ workspace, setError, setNotice, readOnly, publicOrigin }:
   }
 
   return <section className="screen agent-screen connect-ai-screen">
-    <div className="screen-heading"><div><span className="eyebrow"><Bot size={13} /> {readOnly ? "Live public MCP demo" : "QueueProof in ChatGPT"}</span><h1>{readOnly ? <>Connect now.<br /><em>Ask with proof.</em></> : <>Add once.<br /><em>Ask from ChatGPT.</em></>}</h1><p>{readOnly ? "Connect any Streamable HTTP MCP client to the read-only synthetic Helios demo. No account, API key, or provider permission is required." : "After publisher approval, ordinary users will add QueueProof, sign in to their workspace, and ask for evidence without creating an API project or pasting a connection key."}</p></div></div>
+    <div className="screen-heading"><div><span className="eyebrow"><Bot size={13} /> {readOnly ? "Live public MCP demo" : "QueueProof in ChatGPT"}</span><h1>{readOnly ? <>Connect now.<br /><em>Ask with proof.</em></> : <>Add once.<br /><em>Ask from ChatGPT.</em></>}</h1><p>{readOnly ? "Connect any Streamable HTTP MCP client to the read-only demo. It searches the reviewer workspace's connected sources. These can hold real records and names." : "After publisher approval, ordinary users will add QueueProof, sign in to their workspace, and ask for evidence without creating an API project or pasting a connection key."}</p></div></div>
     <div className="integration-promise"><span><Bot size={17} /><strong>{readOnly ? "Copy demo URL" : "Add QueueProof"}</strong></span><ChevronRight size={14} /><span><UserRound size={17} /><strong>{readOnly ? "No authentication" : "Sign in once"}</strong></span><ChevronRight size={14} /><span><Search size={17} /><strong>Ask with receipts</strong></span></div>
 
     <div className="chatgpt-install-grid">
@@ -2560,7 +2560,7 @@ function AgentScreen({ workspace, setError, setNotice, readOnly, publicOrigin }:
             </a>
             <details className="preview-install">
               <summary>Test QueueProof before directory approval</summary>
-              <p><strong>Public demo.</strong> Add this as a custom MCP server with no authentication. It is fixed to synthetic Helios data, rate-limited, and exposes one focused investigation tool.</p>
+              <p><strong>Public demo.</strong> Add this as a custom MCP server with no authentication. It works only when the operator turns public access on. It searches the sources connected to the reviewer workspace, which can hold real records and names. It uses synthetic Helios data only when no source is connected. It is read-only and rate-limited.</p>
               <div><code>{demoEndpoint}</code><button type="button" onClick={() => void copyMcpEndpoint(demoEndpoint, "public demo")}><Clipboard size={13} /> Copy URL</button></div>
               <p className="preview-private"><strong>Personal workspace.</strong> Use the OAuth endpoint after private account authorization is enabled.</p>
               <div><code>{endpoint}</code><button type="button" onClick={() => void copyMcpEndpoint()}><Clipboard size={13} /> Copy URL</button></div>
@@ -2573,18 +2573,18 @@ function AgentScreen({ workspace, setError, setNotice, readOnly, publicOrigin }:
         <span className="eyebrow"><ShieldCheck size={13} /> What the connection can do</span>
         <h2>Answers with a trail,<br />not another black box.</h2>
         <ul>
-          <li><CircleCheck size={16} /><span><strong>{readOnly ? "Read verified synthetic sources" : "Read your verified sources"}</strong><small>{readOnly ? "Only the public Helios workspace; no personal data or provider write access." : "Only inside your authenticated QueueProof workspace."}</small></span></li>
+          <li><CircleCheck size={16} /><span><strong>{readOnly ? "Read the reviewer workspace sources" : "Read your verified sources"}</strong><small>{readOnly ? "Connected sources can hold real records and names. No provider write access." : "Only inside your authenticated QueueProof workspace."}</small></span></li>
           <li><CircleCheck size={16} /><span><strong>Return cited evidence</strong><small>Claims, receipts, disagreements, and missing proof stay visible.</small></span></li>
           <li><LockKeyhole size={16} /><span><strong>Keep provider writes separate</strong><small>ChatGPT cannot approve or execute an external change.</small></span></li>
         </ul>
-        <p><strong>Current release status:</strong> the read-only Helios demo can be added directly as a custom MCP server. Personal OAuth, OpenAI review, and publisher release remain separate gates before the directory listing is searchable.</p>
+        <p><strong>Current release status:</strong> the read-only demo works as a custom MCP server only when public access is on. Personal OAuth, OpenAI review, and publisher release remain separate gates before the directory listing is searchable.</p>
       </aside>
     </div>
 
     <details className="advanced-connect">
       <summary><Terminal size={16} /><span><strong>Developer setup for other MCP clients</strong><small>Codex, Claude Code, Kilo Code, and generic Streamable HTTP</small></span><ChevronRight size={15} /></summary>
       <div className="advanced-connect-body">
-        {readOnly && <div className="inline-warning"><CircleCheck size={14} />The public demo needs no connection key. It can search only synthetic Helios evidence and cannot write.</div>}
+        {readOnly && <div className="inline-warning"><CircleCheck size={14} />The public demo needs no connection key. It searches the sources connected to the reviewer workspace, or synthetic Helios data when none is connected. It cannot write.</div>}
         <div className="client-tabs" aria-label="Developer MCP client">
           {[['codex', 'Codex'], ['claude', 'Claude Code'], ['kilo', 'Kilo Code'], ['generic', 'Generic MCP']].map(([value, label]) => <button type="button" aria-pressed={clientType === value} className={clientType === value ? "active" : ""} key={value} onClick={() => setClientType(value)}>{label}</button>)}
         </div>
@@ -2594,7 +2594,7 @@ function AgentScreen({ workspace, setError, setNotice, readOnly, publicOrigin }:
             {readOnly ? (
               <>
                 <div className="console-line"><span><CircleCheck size={14} /> 1. Use the live public endpoint</span><span className="secure-chip"><LockKeyhole size={12} /> no auth</span></div>
-                <div className="scope-choice"><span><strong>No account or key required</strong><small>One read-only search tool, synthetic Helios data, durable rate limits, and no provider writes.</small></span></div>
+                <div className="scope-choice"><span><strong>No account or key required</strong><small>One read-only search tool, the reviewer workspace sources, durable rate limits, and no provider writes.</small></span></div>
               </>
             ) : (
               <>

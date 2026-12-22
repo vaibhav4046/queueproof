@@ -1,19 +1,26 @@
 # QueueProof remote MCP setup
 
-## Fastest judge path: read-only public demo
+## Read-only public demo (off at present)
 
-For a zero-credential evaluation against QueueProof's synthetic Helios workspace, add
-`https://queueproof.vercel.app/mcp/demo` as a custom MCP server and select **No
+Public access on the hosted deployment is off. `https://queueproof.vercel.app/mcp/demo` returns
+404. Use the authenticated endpoint below.
+
+When the operator turns public access on, add that URL as a custom MCP server and select **No
 authentication**. This endpoint registers one focused `queueproof_search` tool plus a tiny
 read-only routing guide resource, and is bound to the
 deliberately provisioned public workspace, and has durable per-client and deployment-wide rate
 limits.
 It cannot sync connectors, create proposals, approve changes, or execute provider writes.
-The caller supplies only the work question and mode; QueueProof selects every verified synthetic
-connector server-side, so there are no connector IDs or API keys to copy.
+The caller supplies only the work question and mode. QueueProof selects every verified connector
+of the reviewer workspace, so there are no connector IDs or API keys to copy.
 
-Personal workspaces continue to use the canonical authenticated endpoint below. The demo
-endpoint is not an authentication bypass for personal data.
+**The demo data is not always synthetic.** The endpoint answers from the sources that the operator
+connected to the reviewer workspace. Those sources can hold real work records, names and other
+personal data. Every anonymous visitor can search them. The endpoint uses the synthetic Helios
+corpus only when no verified connector exists.
+
+Personal workspaces use the canonical authenticated endpoint below. The demo endpoint gives no
+access to them.
 
 ## Current contract
 

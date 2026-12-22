@@ -12,7 +12,7 @@ behind an approval boundary. Missing evidence and source contradictions stay vis
 of being smoothed over by the model.
 
 - **60-second demo: <https://youtu.be/prKT-PC7NYw>**
-- Product: <https://queueproof.vercel.app>
+- Product: <https://queueproof.vercel.app> (needs sign-in; public access is off)
 - Source: <https://github.com/vaibhav4046/queueproof>
 - Method: <https://queueproof.vercel.app/method>
 - Measured results: <https://queueproof.vercel.app/benchmarks>
@@ -129,8 +129,10 @@ The set has 30 answerable and 12 unanswerable questions
 - The question author also knew the corpus. The set is not a held-out benchmark.
 - The floors in [the test](tests/rag-eval.test.ts) are the measured values. They catch
   regressions only.
-- The hosted demo answers from a connected reviewer workspace, not from the bundled corpus.
-  Its answers can differ from the results above.
+- Public access on the hosted deployment is off. `/mcp/demo` returns 404, and the hosted product
+  needs sign-in.
+- When public access is on, the demo answers from a connected reviewer workspace. Its answers can
+  differ from the results above.
 
 ## The product
 
@@ -285,7 +287,9 @@ The complete provider configuration is in [Supabase authentication setup](docs/S
 ## Claude Code plugin
 
 The repository ships a plugin manifest (`.claude-plugin/`) whose MCP server is the public
-read-only demo endpoint, so it works with zero credentials:
+read-only demo endpoint. **Public access is off at present.** The endpoint returns 404, so the
+plugin cannot connect. For hosted access, sign in and use
+[remote MCP setup](docs/REMOTE_MCP_SETUP.md).
 
 ```bash
 claude plugin marketplace add vaibhav4046/queueproof
@@ -293,8 +297,9 @@ claude plugin marketplace add vaibhav4046/queueproof
 
 Then inside Claude Code run `/plugin install queueproof@queueproof`. The plugin registers the
 `queueproof-demo` HTTP server (`https://queueproof.vercel.app/mcp/demo`), which exposes the
-read-only `queueproof_search` tool. It answers from the operator's connected reviewer workspace
-when one is provisioned, and from the synthetic Helios corpus only when none is. It cannot sync
+read-only `queueproof_search` tool. When public access is on, it answers from the operator's
+connected reviewer workspace, which can hold real records and names. It uses the synthetic Helios
+corpus only when no source is connected. It cannot sync
 connectors or write anywhere. This is a repository-based install;
 QueueProof is not claimed to be listed in any public plugin directory. For a local checkout,
 `claude --plugin-dir .` loads the same manifest. Authenticated access to a personal workspace
