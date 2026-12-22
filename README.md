@@ -21,6 +21,117 @@ of being smoothed over by the model.
 - 60-second walkthrough script: [docs/DEMO_SCRIPT_60S.md](docs/DEMO_SCRIPT_60S.md)
 - Submission copy: [docs/SUBMISSION_COPY.md](docs/SUBMISSION_COPY.md)
 
+## The problem
+
+A team's answer to "what ships next, and what blocks it?" is spread across chat, issue
+tracker, code host and mail, and those sources disagree. An answer is only usable if each
+claim opens to the record it came from.
+
+## 60-second demo path
+
+After `pnpm install --frozen-lockfile`, with no keys:
+
+1. Run `pnpm eval:rag`. It asks 42 fixed questions through the real `queueproof_search` tool
+   against the bundled, synthetic Helios corpus.
+2. Read `MISSES` in the output. It lists each wrong retrieval, missing fact and failed
+   abstention by question.
+3. Watch the product walkthrough: <https://youtu.be/prKT-PC7NYw>.
+
+## Architecture
+
+```mermaid
+graph LR
+  SL["Slack"]
+  GH["GitHub"]
+  LI["Linear"]
+  GM["Gmail"]
+  DOC["Documents - 346 page PDF"]
+  CAT["HydraDB connector catalogue"]
+  IDX["HydraDB document indexing"]
+  RET["HydraDB retrieval"]
+  PROOF["QueueProof connector proof gate"]
+  PLAN["QueueProof query planner"]
+  MERGE["Evidence merge"]
+  SYN["Claim level synthesis"]
+  RANK["Deterministic ranking"]
+  APPR["Approval boundary"]
+  WEB["Web workspace"]
+  MCP["MCP endpoint"]
+  LAB["API lab release artifacts"]
+  TURSO["Turso libSQL receipts and audit"]
+
+  SL --> CAT
+  GH --> CAT
+  LI --> CAT
+  GM --> CAT
+  DOC --> IDX
+  CAT --> PROOF
+  IDX --> PROOF
+  PROOF --> PLAN
+  PLAN --> RET
+  RET --> MERGE
+  MERGE --> SYN
+  SYN --> RANK
+  RANK --> APPR
+  SYN --> WEB
+  SYN --> MCP
+  RANK --> WEB
+  APPR --> SL
+  APPR --> LI
+  WEB --> LAB
+  SYN --> TURSO
+  APPR --> TURSO
+  PROOF --> TURSO
+```
+
+Evidence flows one way — sources into HydraDB, HydraDB into retrieval, retrieval into cited
+claims — and the only path back out to a provider runs through the approval boundary.
+
+| Layer | Responsibility |
+| --- | --- |
+| Next.js 16 / React 19 | Product shell, API routes, and public/private boundaries |
+| HydraDB | Provider catalogue, connector lifecycle, retrieval, and document indexing |
+| Turso / libSQL | Durable workspace, receipt, queue, approval, execution, and audit state |
+| `packages/retrieval` | Query planning, exact-ID lanes, and evidence normalization |
+| `packages/ranking` | Pure, versioned priority scoring and explanations |
+| `packages/actions` | Typed provider payloads, risk classification, and execution claims |
+| MCP | Scoped agent access to the same workspace-bound product records |
+
+Read [the architecture](docs/ARCHITECTURE.md) and [security model](docs/SECURITY.md) for the
+data flow and trust boundaries.
+
+## Measured results
+
+Output of `pnpm eval:rag` in [CI run 51057960509](https://github.com/vaibhav4046/queueproof/actions/runs/51057960509).
+The set has 30 answerable and 12 unanswerable questions
+([fixtures](evals/fixtures/rag-cases.json)).
+
+| Measure | Result |
+| --- | --- |
+| Retrieval recall@5 | 0.972 |
+| Citation precision (cited sources that are labelled gold) | 0.460 |
+| Answers that cite at least one gold source | 30/30 |
+| Answers that contain all expected facts | 26/30 |
+| Correct abstention on unanswerable questions | **2/12** |
+| False abstention on answerable questions | 0/30 |
+| Latency p50 / p95, in-process, 210 calls | 3.6 ms / 9.2 ms |
+| Cost per query | 1.00 retrieval calls, 1.14 relative units, 0 model calls |
+
+## Limits
+
+- **Abstention is weak.** The synthesiser accepts a sentence that shares words with the
+  question. It does not check that the sentence contains the requested attribute. A question
+  about a person's salary returns sentences that name the person.
+- The numbers above are for lexical retrieval over 22 records. They do not measure HydraDB
+  retrieval, hosted latency or dollar cost.
+- Citation precision uses a strict hand-labelled set. A source that only mentions the subject
+  counts against it. The evaluation does not test whether a source entails a claim.
+- The question author also knew the corpus. The set is not a held-out benchmark.
+- The floors in [the test](tests/rag-eval.test.ts) are the measured values. They catch
+  regressions only.
+- The hosted demo answers from a connected reviewer workspace, not from the bundled corpus.
+  Its answers can differ from the results above.
+
 ## The product
 
 Ask one question across the tools a team already uses, and get an answer where every claim
@@ -130,69 +241,6 @@ workspace and is never called by a request. Then set `QUEUEPROOF_PUBLIC_ACCESS=t
 `QUEUEPROOF_PUBLIC_WORKSPACE_ID`, redeploy, and keep the exact workspace assertion in the release
 gate. See [public workspace provisioning](docs/PUBLIC_WORKSPACE_PROVISIONING.md).
 
-## Architecture
-
-```mermaid
-graph LR
-  SL["Slack"]
-  GH["GitHub"]
-  LI["Linear"]
-  GM["Gmail"]
-  DOC["Documents - 346 page PDF"]
-  CAT["HydraDB connector catalogue"]
-  IDX["HydraDB document indexing"]
-  RET["HydraDB retrieval"]
-  PROOF["QueueProof connector proof gate"]
-  PLAN["QueueProof query planner"]
-  MERGE["Evidence merge"]
-  SYN["Claim level synthesis"]
-  RANK["Deterministic ranking"]
-  APPR["Approval boundary"]
-  WEB["Web workspace"]
-  MCP["MCP endpoint"]
-  LAB["API lab release artifacts"]
-  TURSO["Turso libSQL receipts and audit"]
-
-  SL --> CAT
-  GH --> CAT
-  LI --> CAT
-  GM --> CAT
-  DOC --> IDX
-  CAT --> PROOF
-  IDX --> PROOF
-  PROOF --> PLAN
-  PLAN --> RET
-  RET --> MERGE
-  MERGE --> SYN
-  SYN --> RANK
-  RANK --> APPR
-  SYN --> WEB
-  SYN --> MCP
-  RANK --> WEB
-  APPR --> SL
-  APPR --> LI
-  WEB --> LAB
-  SYN --> TURSO
-  APPR --> TURSO
-  PROOF --> TURSO
-```
-
-Evidence flows one way — sources into HydraDB, HydraDB into retrieval, retrieval into cited
-claims — and the only path back out to a provider runs through the approval boundary.
-
-| Layer | Responsibility |
-| --- | --- |
-| Next.js 16 / React 19 | Product shell, API routes, and public/private boundaries |
-| HydraDB | Provider catalogue, connector lifecycle, retrieval, and document indexing |
-| Turso / libSQL | Durable workspace, receipt, queue, approval, execution, and audit state |
-| `packages/retrieval` | Query planning, exact-ID lanes, and evidence normalization |
-| `packages/ranking` | Pure, versioned priority scoring and explanations |
-| `packages/actions` | Typed provider payloads, risk classification, and execution claims |
-| MCP | Scoped agent access to the same workspace-bound product records |
-
-Read [the architecture](docs/ARCHITECTURE.md) and [security model](docs/SECURITY.md) for the
-data flow and trust boundaries.
-
 ## Run locally
 
 Requirements:
@@ -245,8 +293,9 @@ claude plugin marketplace add vaibhav4046/queueproof
 
 Then inside Claude Code run `/plugin install queueproof@queueproof`. The plugin registers the
 `queueproof-demo` HTTP server (`https://queueproof.vercel.app/mcp/demo`), which exposes the
-read-only `queueproof_search` tool against the synthetic Helios workspace. It cannot read
-personal data, sync connectors, or write anywhere. This is a repository-based install;
+read-only `queueproof_search` tool. It answers from the operator's connected reviewer workspace
+when one is provisioned, and from the synthetic Helios corpus only when none is. It cannot sync
+connectors or write anywhere. This is a repository-based install;
 QueueProof is not claimed to be listed in any public plugin directory. For a local checkout,
 `claude --plugin-dir .` loads the same manifest. Authenticated access to a personal workspace
 uses the project MCP configuration in [remote MCP setup](docs/REMOTE_MCP_SETUP.md), not the
@@ -263,6 +312,7 @@ pnpm scan:secrets
 pnpm typecheck
 pnpm lint
 pnpm test
+pnpm eval:rag
 pnpm benchmark:router
 pnpm build
 pnpm deploy:check
