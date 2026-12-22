@@ -261,6 +261,8 @@ const RECENCY_SPAN_MS = 45 * 24 * 60 * 60 * 1000;
 export type DemoRetrievalOptions = {
   /** Exact record identifier (ATL-204, BUG-123, PR numbers) when the plan found one. */
   exactIdentifier?: string | null;
+  /** "#818": drop every other pull request, so its merge date cannot answer for this one. */
+  onlyPullRequest?: string | null;
   /** Providers the question named explicitly; those records are boosted, not filtered. */
   namedProviders?: readonly string[];
   /** Matches the retrieval planner's recency preference. */
@@ -291,11 +293,21 @@ export function searchDemoCorpus(
   const queryCounts = new Map<string, number>();
   for (const token of queryTokens) queryCounts.set(token, (queryCounts.get(token) ?? 0) + 1);
 
-  const pool = identifier
-    ? DEMO_CORPUS.filter((record) =>
-        `${record.sourceId} ${record.title} ${record.excerpt}`.toUpperCase().includes(identifier),
+  // Whole identifiers only: "#81" must not match "#812", nor "BUG-12" match "BUG-123".
+  const whole = identifier
+    ? new RegExp(
+        `${identifier.startsWith("#") ? "" : "(?<![A-Z0-9-])"}${identifier.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![A-Z0-9])`,
       )
+    : null;
+  const only = options.onlyPullRequest;
+  const corpus = only
+    ? DEMO_CORPUS.filter((record) => !/#\d+$/.test(record.sourceId) || record.sourceId.endsWith(only))
     : DEMO_CORPUS;
+  const pool = whole
+    ? corpus.filter((record) =>
+        whole.test(`${record.sourceId} ${record.title} ${record.excerpt}`.toUpperCase()),
+      )
+    : corpus;
 
   const scored = pool.map((record) => {
     const haystack = `${record.title} ${record.excerpt}`;

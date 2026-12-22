@@ -60,10 +60,48 @@ describe("offline RAG evaluation", () => {
     const result = await ask("Is PR #818 merged?");
     expect(result.citations.map((citation) => citation.sourceId)).toEqual(["github:helios/atlas-firmware#818"]);
     expect(result.answer).not.toContain("Merged");
-    vi.mocked(searchDemoCorpus).mockClear();
+  });
+
+  it.each(["Is PR #81 merged?", "Is PR 81 merged?", "Is BUG-12 fixed?"])(
+    "matches whole numbers only: %s",
+    async (query) => {
+      const result = await ask(query);
+      expect(result.citations).toEqual([]);
+      expect(result.validation.status).toBe("abstained");
+    },
+  );
+
+  it.each(["Is PR 818 merged?", "Is #818 merged?", "Is pull request 818 merged?"])(
+    "does not borrow another pull request's merge date: %s",
+    async (query) => {
+      const result = await ask(query);
+      expect(result.citations.map((citation) => citation.sourceId)).toEqual(["github:helios/atlas-firmware#818"]);
+      expect(result.answer).not.toContain("Merged");
+    },
+  );
+
+  it.each(["Hey, is PR 818 merged?", "Is PR 818 merged, and when?", "Is PR 818 merged for BUG-123?"])(
+    "drops other pull requests from a compound question: %s",
+    async (query) => {
+      const result = await ask(query);
+      expect(result.citations.map((citation) => citation.sourceId).filter((id) => /#(?!818$)\d+$/.test(id))).toEqual([]);
+      expect(result.answer).not.toContain("Merged");
+    },
+  );
+
+  it("still gives the merge date of the pull request that was asked about", async () => {
+    const result = await ask("When was PR 812 merged?");
+    expect(result.citations.map((citation) => citation.sourceId)).toEqual(["github:helios/atlas-firmware#812"]);
+    expect(result.answer).toContain("12 March 2026");
+  });
+
+  it("does not read a ranking such as #1 as a pull request", async () => {
+    const result = await ask("Who owns the #1 Atlas firmware rollout?");
+    expect(result.citations.length).toBeGreaterThan(0);
   });
 
   it("meets the recorded floors", async () => {
+    vi.mocked(searchDemoCorpus).mockClear();
     const answered = [];
     for (const item of answerable) {
       const result = await ask(item.q);

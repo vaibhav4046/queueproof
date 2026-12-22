@@ -650,14 +650,17 @@ export function buildQueueProofServer(
     // mis-scope and no live index to reach past. It runs the identical planner, synthesis,
     // and validation stages the authenticated path runs — only the corpus differs.
     if (scope.kind === "demo") {
-      // "PR #818" is an exact identifier too. Without the hard filter, another pull
-      // request's merge date answered whether #818 was merged.
-      const pullRequests = [...input.query.matchAll(/\b(?:PR|pull request)\s*(#\d+)\b/gi)];
-      const pullRequest = !identifiers.length && !compoundQuestion && pullRequests.length === 1
-        ? pullRequests[0][1]
-        : null;
+      // "PR #818", "PR 818" and "#818" are exact identifiers too. Without the hard filter,
+      // another pull request's merge date answered whether #818 was merged. A bare "#N"
+      // needs two digits so that "the #1 blocker" stays an ordinary question. A compound
+      // question keeps its other sources but still loses every other pull request record.
+      const pullRequests = [...new Set([...input.query.matchAll(
+        /\b(?:PR|pull request)\s*#?\s*(\d+)\b|#(\d{2,})\b/gi,
+      )].map((match) => `#${match[1] ?? match[2]}`))];
+      const pullRequest = pullRequests.length === 1 ? pullRequests[0] : null;
       const hits = searchDemoCorpus(input.query, {
-        exactIdentifier: exactIdentifier ?? pullRequest,
+        exactIdentifier: exactIdentifier ?? (identifiers.length || compoundQuestion ? null : pullRequest),
+        onlyPullRequest: pullRequest,
         namedProviders: namedScopedProviders,
         recencyBias: plan.recencyBias,
         maxResults: narrowExactLookup ? 6 : 12,
@@ -1269,9 +1272,9 @@ export function buildQueueProofServer(
     "queueproof-demo-guide",
     "queueproof://demo/guide",
     {
-      title: "QueueProof synthetic demo guide",
+      title: "QueueProof demo guide",
       description:
-        "A safe routing hint for the public Helios judge demo. Use queueproof_search for cross-source questions; no write or connector-management surface is available.",
+        "A safe routing hint for the public judge demo. Use queueproof_search for cross-source questions; no write or connector-management surface is available.",
       mimeType: "application/json",
     },
     async (uri) => ({
@@ -1279,7 +1282,7 @@ export function buildQueueProofServer(
         uri: uri.href,
         mimeType: "application/json",
         text: JSON.stringify({
-          workspace: "synthetic-helios-demo",
+          workspace: "reviewer-demo",
           tool: "queueproof_search",
           usage: "Ask one cross-source work question and preserve returned source IDs, disagreement, and missing proof.",
           permissions: "read-only",
