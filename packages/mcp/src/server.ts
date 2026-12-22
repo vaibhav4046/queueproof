@@ -650,8 +650,14 @@ export function buildQueueProofServer(
     // mis-scope and no live index to reach past. It runs the identical planner, synthesis,
     // and validation stages the authenticated path runs — only the corpus differs.
     if (scope.kind === "demo") {
+      // "PR #818" is an exact identifier too. Without the hard filter, another pull
+      // request's merge date answered whether #818 was merged.
+      const pullRequests = [...input.query.matchAll(/\b(?:PR|pull request)\s*(#\d+)\b/gi)];
+      const pullRequest = !identifiers.length && !compoundQuestion && pullRequests.length === 1
+        ? pullRequests[0][1]
+        : null;
       const hits = searchDemoCorpus(input.query, {
-        exactIdentifier,
+        exactIdentifier: exactIdentifier ?? pullRequest,
         namedProviders: namedScopedProviders,
         recencyBias: plan.recencyBias,
         maxResults: narrowExactLookup ? 6 : 12,
