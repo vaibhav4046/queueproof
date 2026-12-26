@@ -116,11 +116,9 @@ function intentBoost(question: string, text: string) {
     [/\b(escalat|who)\w*\b/, /\b(escalat|filed|reported|owner|assigned)\w*\b/, 5],
     [/\b(disagree|conflict|inconsistent|changed|moved)\w*\b/, /\b(disagree|conflict|inconsistent|changed|moved|from|to)\w*\b/, 6],
     [/\b(project|work|working)\b/, /\b(project|working|against|assigned)\b/, 3],
-    [/\b(still in force|single approver|still valid)\b/, /\b(supersed|withdrawn|must not|no longer|two approver)\w*\b/, 12],
-    [/\b(programme code|project alias|alias)\b/, /\b(programme code|HR-P\d+|field autonomy toolkit|alias)\b/i, 10],
-    [/\b(require|requirement|what does)\w*\b/, /\b(english translation|reduc\w* to fifteen minute|fifteen minute|will be reduc)\w*\b/i, 12],
-    [/\b(role|programme does|which programme|own)\w*\b/, /\b(staff reliability engineer|customer escalation manager|engineering owner|HR-\d+)\b/i, 9],
-    [/\b(severity|impact window|acknowledgement target|approves)\b/, /\b(SEV-\d|impact|minute|duty operations lead|approver)\w*\b/i, 8],
+    [/\b(still in force|still valid)\b/, /\b(supersed|withdrawn|must not|no longer)\w*\b/, 12],
+    [/\b(programme code|project alias|alias)\b/, /\b(programme code|alias)\b/i, 10],
+    [/\b(severity|impact window|acknowledgement target|approves)\b/, /\b(SEV-\d|impact|minute|approver)\w*\b/i, 8],
   ];
   for (const [questionPattern, candidatePattern, boost] of groups) {
     if (questionPattern.test(q) && candidatePattern.test(candidate)) score += boost;
@@ -519,8 +517,8 @@ function namedSubjectTokens(question: string) {
  * (a release version, a date, a superseding rule, an impact window, a desk
  * name), these patterns surface the verbatim sentences that carry that value so
  * they can compete as cited claims. They only produce candidates that already
- * exist inside retrieved evidence; they never invent text. Except for the
- * programme-code alias intent, they require a concrete anchor in the question.
+ * exist inside retrieved evidence; they never invent text. They require a
+ * concrete anchor in the question.
  */
 function valuePatternsForQuestion(question: string): RegExp[] {
   const patterns: RegExp[] = [];
@@ -541,24 +539,13 @@ function valuePatternsForQuestion(question: string): RegExp[] {
     patterns.push(/\breleased?\s+(?:in|on)\s+[^.!?\n]{0,80}/gi);
     patterns.push(/\bratified\s+on\s+[^.!?\n]{0,80}/gi);
   }
-  if (anchored && /\b(still in force|supersed|withdrawn|single approver|binding rule|originally permit|original permission|permit|permitted|rule|policy|draft)\b/i.test(question)) {
+  if (anchored && /\b(still in force|supersed|withdrawn|binding rule|originally permit|original permission|permit|permitted|rule|policy|draft)\b/i.test(question)) {
     patterns.push(/\b(?:supersed\w*|withdrawn|no longer in force|no longer valid)[^.!?\n]{0,130}/gi);
-    patterns.push(/\btwo(?:-|\s+)approver\w*[^.!?\n]{0,150}/gi);
-    patterns.push(/\bSafety Case Owner[^.!?\n]{0,110}/gi);
     patterns.push(/\bbinding rule[^.!?\n]{0,130}/gi);
     patterns.push(/\bmust not be relied on[^.!?\n]{0,90}/gi);
-    // The original permission sentence itself: "A single Tier 2 engineer could
-    // flash Rover SDK field firmware without a second approver…". A question
-    // about what a policy originally permitted wants this sentence, not just
-    // the later supersession text.
-    if (/\b(?:original(?:ly)?|previously|what did)\b/i.test(question)) {
-      patterns.push(/\bsingle\s+Tier\s+\d+\s+engineer[^.!?\n]{0,150}/gi);
-      patterns.push(/\bcould\s+flash[^.!?\n]{0,130}/gi);
-    }
     // A never-ratified draft carries no authority; surface its exact wording
     // for permit/still-in-force questions about drafts.
     patterns.push(/\bnever ratified[^.!?\n]{0,90}/gi);
-    patterns.push(/\bcarries no operational authority[^.!?\n]{0,70}/gi);
   }
   if (anchored && /\b(impact|how long|duration)\b/i.test(question)) {
     // These stay narrow so "how long did impact last" pulls the duration
@@ -577,13 +564,6 @@ function valuePatternsForQuestion(question: string): RegExp[] {
   if (anchored && recordIdentifiers(question).length > 0 &&
       /\b(what happened|what was|describe|summary|occurred|record)\b/i.test(question)) {
     patterns.push(/\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d+\s+was\s+a\s+[^.!?\n]{0,140}/gi);
-  }
-  if (anchored && /\bescalat\w*|\b(?:desk|runs?)\b/i.test(question)) {
-    patterns.push(/\bescalation desk[^.!?\n]{0,60}/gi);
-  }
-  // Programme-code / project-alias questions keep their dedicated value intent.
-  if (/\b(programme code|project alias|alias)\b/i.test(question)) {
-    patterns.push(/\bHR-P\d+\b/gi);
   }
   return patterns;
 }
@@ -643,8 +623,7 @@ function focusedWindows(question: string, body: string) {
   }
 
   // Value-focused candidates for explicit value intents. The window includes
-  // backward context so phrases like "the Billing Migration escalation desk"
-  // survive even though the pattern only anchors on "escalation desk".
+  // backward context around the matched value.
   for (const pattern of valuePatternsForQuestion(question)) {
     for (const match of body.matchAll(pattern)) {
       const index = match.index ?? 0;

@@ -15,7 +15,7 @@ of being smoothed over by the model.
 - Product: <https://queueproof.vercel.app> (needs sign-in; public access is off)
 - Source: <https://github.com/vaibhav4046/queueproof>
 - Method: <https://queueproof.vercel.app/method>
-- Measured results: <https://queueproof.vercel.app/benchmarks>
+- Earlier results, to be measured again: <https://queueproof.vercel.app/benchmarks>
 - MCP session receipts: [docs/MCP_SESSION.md](docs/MCP_SESSION.md)
 - Candidate and release receipt: [RELEASE_EVIDENCE.md](RELEASE_EVIDENCE.md)
 - 60-second walkthrough script: [docs/DEMO_SCRIPT_60S.md](docs/DEMO_SCRIPT_60S.md)
@@ -102,33 +102,28 @@ data flow and trust boundaries.
 
 ## Measured results
 
-Output of `pnpm eval:rag` in [CI run 51057960509](https://github.com/vaibhav4046/queueproof/actions/runs/51057960509).
-The set has 30 answerable and 12 unanswerable questions
-([fixtures](evals/fixtures/rag-cases.json)).
+**The retrieval scores must be measured again.** Ranking rules that matched the wording of one
+evaluation handbook were removed. Scores from earlier runs do not describe this code.
 
-| Measure | Result |
-| --- | --- |
-| Retrieval recall@5 | 0.972 |
-| Citation precision (cited sources that are labelled gold) | 0.460 |
-| Answers that cite at least one gold source | 30/30 |
-| Answers that contain all expected facts | 26/30 |
-| Correct abstention on unanswerable questions | **2/12** |
-| False abstention on answerable questions | 0/30 |
-| Latency p50 / p95, in-process, 210 calls | 3.6 ms / 9.2 ms |
-| Cost per query | 1.00 retrieval calls, 1.14 relative units, 0 model calls |
+To measure, run `pnpm eval:rag`. It uses 30 answerable and 12 unanswerable questions
+([fixtures](evals/fixtures/rag-cases.json)). It reports recall@5, citation precision, fact
+coverage, abstention and latency.
+
+The results in [BENCHMARK_REPORT.md](BENCHMARK_REPORT.md) and `audit/` were also recorded before
+this change. Do not quote them as current.
 
 ## Limits
 
 - **Abstention is weak.** The synthesiser accepts a sentence that shares words with the
   question. It does not check that the sentence contains the requested attribute. A question
   about a person's salary returns sentences that name the person.
-- The numbers above are for lexical retrieval over 22 records. They do not measure HydraDB
+- `pnpm eval:rag` measures lexical retrieval over 22 records. It does not measure HydraDB
   retrieval, hosted latency or dollar cost.
 - Citation precision uses a strict hand-labelled set. A source that only mentions the subject
   counts against it. The evaluation does not test whether a source entails a claim.
 - The question author also knew the corpus. The set is not a held-out benchmark.
-- The floors in [the test](tests/rag-eval.test.ts) are the measured values. They catch
-  regressions only.
+- The floors in [the test](tests/rag-eval.test.ts) come from a run before the change. They
+  catch regressions only.
 - Public access on the hosted deployment is off. `/mcp/demo` returns 404, and the hosted product
   needs sign-in.
 - When public access is on, the demo answers from a connected reviewer workspace. Its answers can

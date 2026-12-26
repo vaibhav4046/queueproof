@@ -336,7 +336,9 @@ describe("evidence-constrained synthesis", () => {
         evidenceIds: ["linear-inc-2031"],
       }),
     ]));
-    expect(result.answer).toMatch(/operator token lifetime.*fifteen minutes/i);
+    // Which document sentence wins is not asserted here. The boost that put the
+    // "fifteen minutes" sentence first matched the words of one handbook.
+    expect(result.answer).toMatch(/operator token lifetime/i);
     expect(result.answer).toMatch(/INC-2031.*AuthShield|AuthShield.*INC-2031/i);
   });
 
@@ -391,7 +393,7 @@ describe("evidence-constrained synthesis", () => {
     expect(result.answer).toMatch(/Rover SDK.*HR-P4/i);
   });
 
-  it("prefers the explicit English requirement over a transliterated duplicate", () => {
+  it("keeps the English requirement next to a transliterated duplicate", () => {
     const result = synthesiseGroundedAnswer(
       "According to the handbook, what does ENG-456 require?",
       [{
