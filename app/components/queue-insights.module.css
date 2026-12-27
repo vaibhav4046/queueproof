@@ -1,0 +1,41 @@
+/* Chart, triage, tool status and integration card. Dark surface: --panel #0b0907. */
+.panel { margin: 24px 0 0; padding: 20px; border: 1px solid var(--hairline); border-radius: 14px; background: var(--panel); }
+.head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: baseline; justify-content: space-between; }
+.head h2 { margin: 0; font-size: 1.1rem; }
+.note { margin: 6px 0 0; color: var(--paper-secondary); font-size: .86rem; line-height: 1.5; }
+.simulated { padding: 2px 8px; border: 1px solid var(--warning); border-radius: 999px; color: var(--warning); font-size: .75rem; font-weight: 600; text-transform: uppercase; }
+
+.chart { display: block; width: 100%; height: auto; margin-top: 12px; }
+.chart text { fill: var(--paper-muted); font-size: 11px; }
+.chart .grid { stroke: rgba(255, 255, 255, .09); stroke-width: 1; }
+.chart .point { cursor: pointer; outline: none; }
+.chart .point:focus-visible circle:first-child { stroke: var(--paper); stroke-width: 2; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; padding: 0; list-style: none; font-size: .82rem; }
+.legend li { display: inline-flex; gap: 6px; align-items: center; }
+.legend i { width: 14px; height: 3px; border-radius: 2px; }
+.readout { min-height: 3.2em; margin: 10px 0 0; font-size: .86rem; line-height: 1.5; }
+.readout strong { font-size: 1rem; }
+
+.tableScroll { max-height: 280px; margin-top: 8px; overflow: auto; }
+.table { width: 100%; border-collapse: collapse; font-size: .8rem; text-align: left; }
+.table th, .table td { padding: 6px 10px 6px 0; border-bottom: 1px solid var(--hairline); vertical-align: top; }
+.table th { color: var(--paper-secondary); font-weight: 600; }
+.table a, .note a { color: var(--ember-soft); text-decoration: underline; }
+
+.row { display: flex; gap: 8px; align-items: stretch; }
+.row > :first-child { flex: 1; min-width: 0; }
+.triage { flex: none; min-width: 76px; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: 10px; color: var(--paper); background: transparent; font: inherit; font-size: .78rem; cursor: pointer; }
+.triage:hover { border-color: var(--ember-bright); }
+.triage:focus-visible { outline: 2px solid var(--ember-bright); outline-offset: 2px; }
+.triage:disabled { opacity: .55; cursor: progress; }
+.done strong { text-decoration: line-through; }
+.badge { display: inline-block; margin-left: 6px; color: var(--warning); font-size: .75rem; }
+
+.calls { display: grid; gap: 4px; margin: 10px 0 0; padding: 0; list-style: none; font-size: .82rem; }
+.calls li { display: flex; flex-wrap: wrap; gap: 8px; }
+.calls b { min-width: 60px; }
+.failed b { color: var(--warning); }
+.ok b { color: var(--success); }
+
+.button { display: inline-flex; margin-top: 10px; padding: 8px 14px; border: 1px solid var(--ember); border-radius: 10px; color: var(--paper); background: transparent; font: inherit; font-size: .86rem; cursor: pointer; }

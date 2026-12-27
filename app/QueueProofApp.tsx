@@ -26,6 +26,13 @@ import { ActionButton } from "@/components/ui/action-button";
 import { createQueueProofBrowserClient } from "../lib/supabase/client";
 import { dateLabel } from "./date-label";
 
+import LinearConnection from "./components/LinearConnection";
+import QueueHistoryChart from "./components/QueueHistoryChart";
+import insights from "./components/queue-insights.module.css";
+import { ASK_STREAM_TYPE, applyToolEvent, readAskStream, type ToolCall } from "../lib/ask-stream";
+import { optimisticTriage, sendTriage } from "../lib/optimistic-triage";
+import type { Triage } from "../lib/server/task-identity";
+
 type CredentialField = {
   name: string; required?: boolean; title?: string; description?: string;
   type?: string; format?: string; enum?: string[];
@@ -104,6 +111,7 @@ type Evidence = {
   sourceId?: string; id?: string; provider: string; externalId?: string | null;
   title: string; excerpt: string; timestamp?: string | null;
   ingestionTimestamp?: string | null; url?: string | null; authority?: string;
+  metadata?: Record<string, unknown>;
 };
 type ComponentDelta = { component: string; delta: number; label: string };
 type WhyAboveNext = {
@@ -134,7 +142,7 @@ type QueueItem = {
   rank: number; finalScore: number; confidence: number; componentScores: Record<string, number>;
   penalties: Record<string, number>; taskId: string; title: string; recommendedAction: string;
   owner: string | null; project: string | null; customer: string | null; deadline: string | null;
-  status: string; packetId: string; packet: Packet;
+  status: string; packetId: string; packet: Packet; triage?: Triage;
 };
 type QueueData = { generatedAt: string | null; items: QueueItem[] };
 type AskData = {
@@ -268,6 +276,28 @@ async function api<T>(url: string, init?: RequestInit, timeoutMs = 30_000): Prom
     );
   }
   if (!data) throw new Error("QueueProof returned an empty response.");
+  return data;
+}
+
+/** POST /api/ask and report each HydraDB call while the server works. */
+async function askWithProgress(
+  payload: { question: string; mode: string },
+  signal: AbortSignal,
+  onCalls: (update: (calls: ToolCall[]) => ToolCall[]) => void,
+): Promise<AskData> {
+  const response = await fetch("/api/ask", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: ASK_STREAM_TYPE },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(60_000)]),
+    cache: "no-store",
+  });
+  const streamed = response.body && response.headers.get("content-type")?.includes(ASK_STREAM_TYPE);
+  const { status, body } = streamed
+    ? await readAskStream(response.body!, (event) => onCalls((calls) => applyToolEvent(calls, event)))
+    : { status: response.status, body: await response.json().catch(() => null) as unknown };
+  const data = body as (AskData & { error?: string }) | null;
+  if (status >= 400 || !data) throw new ApiRequestError(data?.error ?? `Request failed (${status}).`, status);
   return data;
 }
 
@@ -595,6 +625,24 @@ export default function QueueProofApp({
   const verified = connectors.filter((connector) => connector.state === "data_verified");
   const publicSandbox = view?.kind === "ready" && view.actor.publicAccess;
 
+  const [triagePending, setTriagePending] = useState("");
+
+  async function toggleTriage(item: QueueItem) {
+    if (!item.triage) return;
+    const apply = (triage: Triage) => setQueue((current) => ({
+      ...current,
+      items: current.items.map((entry) => entry.packetId === item.packetId ? { ...entry, triage } : entry),
+    }));
+    const next = item.triage.state === "done" ? "open" : "done";
+    setTriagePending(item.packetId); setError(""); setNotice("");
+    const failure = await optimisticTriage({
+      previous: item.triage, next, apply,
+      send: (expectedVersion) => sendTriage(item.packetId, next, expectedVersion),
+    });
+    if (failure) setError(failure);
+    setTriagePending("");
+  }
+
   async function generateQueue() {
     setBusy("queue"); setError(""); setNotice("");
     try {
@@ -711,6 +759,7 @@ export default function QueueProofApp({
       <main id="main-content" className="app-main" data-active-tab={tab}>
         {tab === "command" && (
           <CommandScreen queue={queue} verified={verified} busy={busy === "queue"}
+            readOnly={publicSandbox} pendingPacketId={triagePending} onToggleTriage={toggleTriage}
             onGenerate={generateQueue} onOpenSources={() => navigateTab("sources")}
             onSelectPacket={setSelectedPacket} />
         )}
@@ -1083,8 +1132,9 @@ function PublicWorkspaceUnavailable() {
   );
 }
 
-function CommandScreen({ queue, verified, busy, onGenerate, onOpenSources, onSelectPacket }: {
+function CommandScreen({ queue, verified, busy, readOnly, pendingPacketId, onToggleTriage, onGenerate, onOpenSources, onSelectPacket }: {
   queue: QueueData; verified: Connector[]; busy: boolean; onGenerate: () => void;
+  readOnly: boolean; pendingPacketId: string; onToggleTriage: (item: QueueItem) => void;
   onOpenSources: () => void; onSelectPacket: (packet: Packet) => void;
 }) {
   const [sortBy, setSortBy] = useState<"score" | "confidence" | "deadline" | "newest">("score");
@@ -1094,9 +1144,18 @@ function CommandScreen({ queue, verified, busy, onGenerate, onOpenSources, onSel
     if (sortBy === "newest") return Date.parse(b.packet.created_at) - Date.parse(a.packet.created_at);
     return b.finalScore - a.finalScore;
   }), [queue.items, sortBy]);
-  const first = sortedItems[0];
+  const first = sortedItems.find((item) => item.triage?.state !== "done") ?? sortedItems[0];
+  const simulated = queue.items.some((item) => item.packet.evidence.some((entry) => entry.metadata?.simulated === true));
+  const triageButton = (item: QueueItem) => readOnly || !item.triage ? null : (
+    <button type="button" className={insights.triage} disabled={pendingPacketId !== ""}
+      aria-label={`${item.triage.state === "done" ? "Reopen" : "Mark done"}: ${item.title}`}
+      onClick={() => onToggleTriage(item)}>
+      {item.triage.state === "done" ? "Reopen" : "Mark done"}
+    </button>
+  );
   return (
     <section className="screen command-screen">
+      {simulated && <p><span className={insights.simulated}>Simulated data</span></p>}
       <div className="screen-heading command-heading">
         <div><span className="eyebrow"><Sparkles size={13} /> Your day</span>
           <h1>What matters<br /><em>today.</em></h1>
@@ -1136,15 +1195,19 @@ function CommandScreen({ queue, verified, busy, onGenerate, onOpenSources, onSel
           <div className="queue-list">
             <div className="list-title queue-toolbar"><span><Command size={14} /> What comes next</span><label>Sort<select value={sortBy} onChange={(event) => setSortBy(event.target.value as typeof sortBy)} aria-label="Sort priority queue"><option value="score">Priority</option><option value="confidence">Confidence</option><option value="deadline">Deadline</option><option value="newest">Newest</option></select></label></div>
             {sortedItems.map((item, index) => (
-              <button key={item.packetId} className={item.packetId === first.packetId ? "queue-item active" : "queue-item"} onClick={() => onSelectPacket(item.packet)}>
-                <span className="rank-number">{String(index + 1).padStart(2, "0")}</span>
-                <span className="queue-copy"><strong>{item.title}</strong><small>{item.packet.evidence[0]?.provider ?? "source"} · {item.owner || "owner missing"}</small></span>
-                <span className="queue-value">{item.finalScore}</span><ChevronRight size={14} />
-              </button>
+              <div key={item.packetId} className={insights.row}>
+                <button className={`${item.packetId === first.packetId ? "queue-item active" : "queue-item"}${item.triage?.state === "done" ? ` ${insights.done}` : ""}`} onClick={() => onSelectPacket(item.packet)}>
+                  <span className="rank-number">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="queue-copy"><strong>{item.title}</strong><small>{item.packet.evidence[0]?.provider ?? "source"} · {item.owner || "owner missing"}{item.triage?.state === "done" && " · done"}{item.triage?.changedSinceDecision && <span className={insights.badge}>New evidence since you marked this done</span>}</small></span>
+                  <span className="queue-value">{item.finalScore}</span><ChevronRight size={14} />
+                </button>
+                {triageButton(item)}
+              </div>
             ))}
           </div>
         </div>
       )}
+      {!readOnly && <QueueHistoryChart builtAt={queue.generatedAt} />}
       <div className="method-strip"><span><ShieldCheck size={14} /> Ready sources only</span><span><Braces size={14} /> Clear ranking rules</span><span><FileCheck2 size={14} /> Same action plan in web and MCP</span></div>
     </section>
   );
@@ -1192,6 +1255,7 @@ function AskScreen({ workspaceId, verified, connectorsLoaded, onOpenSources, onO
   const [submittedQuestion, setSubmittedQuestion] = useState("");
   const [mode, setMode] = useState<"auto" | "fast" | "thinking">("auto");
   const [busy, setBusy] = useState(false);
+  const [toolCalls, setToolCalls] = useState<ToolCall[]>([]);
   const [result, setResult] = useState<AskData | null>(null);
   const [turns, setTurns] = useState<Array<{ question: string; result: AskData }>>([]);
   const [citationPreview, setCitationPreview] = useState<{ evidence: Evidence; index: number } | null>(null);
@@ -1279,12 +1343,13 @@ function AskScreen({ workspaceId, verified, connectorsLoaded, onOpenSources, onO
     setSubmittedQuestion(nextQuestion);
     setBusy(true); setError(""); setCitationPreview(null);
     setResult(null);
+    setToolCalls([]);
     try {
-      const data = await api<AskData>("/api/ask", {
-        method: "POST",
-        body: JSON.stringify({ question: nextQuestion, mode }),
-        signal: controller.signal,
-      });
+      const data = await askWithProgress(
+        { question: nextQuestion, mode },
+        controller.signal,
+        (update) => setToolCalls((current) => update(current)),
+      );
       setResult(data);
       setTurns((current) => [...current.filter((turn) => turn.result.retrieval_receipt.query_id !== data.retrieval_receipt.query_id), { question: nextQuestion, result: data }].slice(-8));
       rememberInvestigation(data, nextQuestion, workspaceId);
@@ -1495,7 +1560,14 @@ function AskScreen({ workspaceId, verified, connectorsLoaded, onOpenSources, onO
 
       {busy && <div ref={stageRef} className="retrieval-stage" role="status" aria-live="polite" tabIndex={-1}>
         <div className="stage-track"><i /><i /><i /><i /></div>
-        <div><strong>Looking across your work.</strong><span>{mode === "thinking" ? "Investigating deeply" : mode === "fast" ? "Running a quick check" : "Choosing the best route"} · checking {verified.map((connector) => connector.provider).join(", ")} · unsupported claims stay out</span></div>
+        <div><strong>Looking across your work.</strong><span>{mode === "thinking" ? "Investigating deeply" : mode === "fast" ? "Running a quick check" : "Choosing the best route"} · checking {verified.map((connector) => connector.provider).join(", ")} · unsupported claims stay out</span>
+          <ul className={insights.calls} aria-label="HydraDB calls">
+            {toolCalls.map((call) => <li key={call.callId} className={call.status === "failed" ? insights.failed : call.status === "ok" ? insights.ok : undefined}>
+              <b>{call.status === "running" ? "Running" : call.status === "ok" ? "Done" : "Failed"}</b>
+              <span>hydradb.query · {call.providers.join(", ")} · {call.mode} {call.queryBy}{call.status === "ok" && ` · ${call.records} record${call.records === 1 ? "" : "s"}`}{call.latencyMs !== undefined && ` · ${call.latencyMs} ms`}</span>
+            </li>)}
+          </ul>
+        </div>
         <button type="button" className="secondary-button retrieval-cancel" onClick={cancelRun}>Stop</button>
       </div>}
 
@@ -2288,7 +2360,8 @@ function ApprovalsScreen({ seedPacket, onSeedUsed, setError, setNotice, readOnly
   }
 
   async function approve() {
-    if (!selected || !confirmed) return;
+    // A proposal that is approved but not executed can run without a second review.
+    if (!selected || (!confirmed && !selected.decision)) return;
     setBusy(selected.id); setError("");
     try {
       const data = await api<{ executed?: boolean; message?: string }>(`/api/actions/${selected.id}/approve`, { method: "POST" });
@@ -2307,6 +2380,7 @@ function ApprovalsScreen({ seedPacket, onSeedUsed, setError, setNotice, readOnly
 
   return <section className="screen approvals-screen">
     <div className="screen-heading"><div><span className="eyebrow"><ShieldCheck size={13} /> Review changes</span><h1>Nothing changes<br /><em>without your approval.</em></h1><p>QueueProof can prepare a Linear update from the evidence. You see the exact change and its sources before anything is sent.</p></div>{!readOnly && <button className="primary-button" onClick={() => setComposerOpen(true)}><FileCheck2 size={15} /> Prepare a change</button>}</div>
+    {!readOnly && <LinearConnection />}
     {readOnly && <div className="inline-warning"><LockKeyhole size={14} /><span>Saved proposals and their exact payloads are private to the workspace owner. Public visitors cannot read, prepare, approve, or send changes.</span></div>}
     <div className="approval-stats"><div><small>WAITING FOR REVIEW</small><strong>{readOnly ? "—" : pending}</strong><span>{readOnly ? "owner-only history" : "nothing is sent automatically"}</span></div><div><small>COMPLETED</small><strong>{readOnly ? "—" : executed}</strong><span>{readOnly ? "owner-only history" : "confirmed by Linear"}</span></div><div><small>SAFETY</small><strong>Runs once</strong><span>repeats are blocked</span></div></div>
     <div className="approval-list">
@@ -2341,7 +2415,7 @@ function ApprovalModal({ proposal, confirmed, setConfirmed, busy, onApprove, onC
   const evidence = parseJson<string[]>(proposal.evidenceIdsJson, []);
   const complete = proposal.executionStatus === "succeeded" || proposal.status === "executed";
   const decided = Boolean(proposal.decision);
-  return <div className="modal-layer" role="presentation"><div ref={dialogRef} className="modal-card approval-modal" role="dialog" aria-modal="true" aria-labelledby="approval-modal-title" tabIndex={-1}><button type="button" className="modal-close" data-dialog-initial aria-label="Close approval details" onClick={onClose}><X size={16} /></button><span className="eyebrow"><ShieldCheck size={13} /> Exact provider payload</span><h2 id="approval-modal-title">{complete ? "Execution receipt." : decided ? "Approval recorded." : "Review before commit."}</h2><div className="risk-banner"><span className={`risk-mark ${proposal.riskClass}`}><CircleAlert size={16} /></span><div><strong>{proposal.riskClass} risk · Linear create issue</strong><small>Proposal {proposal.id}</small></div></div><div className="payload-grid"><div><small>TITLE</small><strong>{payload.title ?? "Missing title"}</strong></div><div><small>TEAM</small><code>{payload.teamId ?? "Missing team"}</code></div>{payload.projectId && <div><small>PROJECT</small><code>{payload.projectId}</code></div>}<div className="payload-description"><small>DESCRIPTION</small><pre>{payload.description ?? "Missing description"}</pre></div></div><div className="evidence-receipts"><small>EVIDENCE RECEIPTS · {evidence.length}</small>{evidence.map((id) => <code key={id}>{id}</code>)}</div>{complete ? <div className="proof-seal"><CircleCheck size={25} /><div><strong>Provider-confirmed execution</strong><span>Linear response ID {proposal.providerResponseId ?? "recorded"} · duplicate execution is blocked</span></div></div> : decided ? <div className="proof-seal"><CircleCheck size={25} /><div><strong>Human approval recorded</strong><span>{dateLabel(proposal.decidedAt)} · execution unavailable or pending</span></div></div> : readOnly ? <div className="inline-warning"><LockKeyhole size={14} />Approval and provider execution are disabled in the public sandbox. This exact payload remains inspectable.</div> : <><label className="approval-confirm"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /><span><strong>I reviewed this exact payload and its evidence.</strong><small>I understand QueueProof will attempt one Linear issue creation if the deployment has execution credentials.</small></span></label><button className="primary-button full" disabled={!confirmed || busy} onClick={() => void onApprove()}>{busy ? <LoaderCircle className="spin" size={14} /> : <Zap size={14} />}{busy ? "Claiming execution slot" : "Approve and execute once"}</button></>}</div></div>;
+  return <div className="modal-layer" role="presentation"><div ref={dialogRef} className="modal-card approval-modal" role="dialog" aria-modal="true" aria-labelledby="approval-modal-title" tabIndex={-1}><button type="button" className="modal-close" data-dialog-initial aria-label="Close approval details" onClick={onClose}><X size={16} /></button><span className="eyebrow"><ShieldCheck size={13} /> Exact provider payload</span><h2 id="approval-modal-title">{complete ? "Execution receipt." : decided ? "Approval recorded." : "Review before commit."}</h2><div className="risk-banner"><span className={`risk-mark ${proposal.riskClass}`}><CircleAlert size={16} /></span><div><strong>{proposal.riskClass} risk · Linear create issue</strong><small>Proposal {proposal.id}</small></div></div><div className="payload-grid"><div><small>TITLE</small><strong>{payload.title ?? "Missing title"}</strong></div><div><small>TEAM</small><code>{payload.teamId ?? "Missing team"}</code></div>{payload.projectId && <div><small>PROJECT</small><code>{payload.projectId}</code></div>}<div className="payload-description"><small>DESCRIPTION</small><pre>{payload.description ?? "Missing description"}</pre></div></div><div className="evidence-receipts"><small>EVIDENCE RECEIPTS · {evidence.length}</small>{evidence.map((id) => <code key={id}>{id}</code>)}</div>{complete ? <div className="proof-seal"><CircleCheck size={25} /><div><strong>Provider-confirmed execution</strong><span>Linear response ID {proposal.providerResponseId ?? "recorded"} · duplicate execution is blocked</span></div></div> : decided ? <div className="proof-seal"><CircleCheck size={25} /><div><strong>Human approval recorded</strong><span>{dateLabel(proposal.decidedAt)} · execution unavailable or pending</span></div>{!readOnly && !proposal.executionStatus && <button type="button" className="secondary-button" disabled={busy} onClick={() => void onApprove()}><Zap size={14} /> Execute once</button>}</div> : readOnly ? <div className="inline-warning"><LockKeyhole size={14} />Approval and provider execution are disabled in the public sandbox. This exact payload remains inspectable.</div> : <><label className="approval-confirm"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /><span><strong>I reviewed this exact payload and its evidence.</strong><small>I understand QueueProof will attempt one Linear issue creation if the deployment has execution credentials.</small></span></label><button className="primary-button full" disabled={!confirmed || busy} onClick={() => void onApprove()}>{busy ? <LoaderCircle className="spin" size={14} /> : <Zap size={14} />}{busy ? "Claiming execution slot" : "Approve and execute once"}</button></>}</div></div>;
 }
 
 function AgentScreen({ workspace, setError, setNotice, readOnly, publicOrigin }: { workspace: ReadyView; setError: (value: string) => void; setNotice: (value: string) => void; readOnly: boolean; publicOrigin: string }) {
