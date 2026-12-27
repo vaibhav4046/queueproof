@@ -53,7 +53,10 @@ export type Triage = {
 /** `decisions` must be ordered newest first. */
 export function resolveDecision(evidenceKeys: string[], decisions: Decision[]): Triage {
   const current = new Set(evidenceKeys);
-  const match = decisions.find((item) => item.evidenceKeys.some((key) => current.has(key)));
+  // The second search covers a row whose evidence moved on. Its key is still taken, so a
+  // task with that key must resolve to it, or no write could ever succeed.
+  const match = decisions.find((item) => item.evidenceKeys.some((key) => current.has(key)))
+    ?? decisions.find((item) => current.has(item.taskKey));
   if (!match) {
     return { state: "open", version: 0, taskKey: [...evidenceKeys].sort()[0] ?? "", changedSinceDecision: false };
   }

@@ -73,12 +73,16 @@ async function tokenRequest(parameters: Record<string, string>): Promise<TokenRe
     body: new URLSearchParams({ ...parameters, client_id: config.clientId, client_secret: config.clientSecret }),
     signal: AbortSignal.timeout(15_000),
   });
-  // A 4xx means that Linear refused the grant. Any other failure is worth a retry.
-  if (response.status >= 400 && response.status < 500) return null;
+  // 400 and 401 mean that Linear refused the grant. Any other failure, a rate limit
+  // included, is worth a retry and must not end the connection.
+  if (response.status === 400 || response.status === 401) return null;
   if (!response.ok) throw new Error(`Linear token endpoint responded ${response.status}.`);
   const token = await response.json() as TokenResponse;
   return token.access_token ? token : null;
 }
+
+const expiryOf = (token: TokenResponse) =>
+  new Date(Date.now() + (token.expires_in ?? 86_400) * 1000).toISOString();
 
 async function saveConnection(workspaceId: string, userId: string, token: TokenResponse) {
   const scope = Array.isArray(token.scope) ? token.scope.join(",") : token.scope ?? LINEAR_SCOPE;
@@ -95,7 +99,7 @@ async function saveConnection(workspaceId: string, userId: string, token: TokenR
     workspaceId,
     await encryptSecret(token.access_token!),
     token.refresh_token ? await encryptSecret(token.refresh_token) : null,
-    new Date(Date.now() + (token.expires_in ?? 86_400) * 1000).toISOString(),
+    expiryOf(token),
     scope,
     userId,
   ).run();
@@ -168,18 +172,33 @@ export async function linearAccessToken(workspaceId: string): Promise<LinearToke
     return { kind: "ok", token: await decryptSecret(row.accessToken) };
   }
   // Linear accepts a repeat of one refresh token for 30 minutes, so two concurrent
-  // refreshes do not break the connection.
+  // refreshes do not break the connection. Each write below applies only while the row
+  // still holds the refresh token that was read. So a refresh cannot undo a disconnect
+  // or damage a new connection.
   const token = row.refreshToken
     ? await tokenRequest({ grant_type: "refresh_token", refresh_token: await decryptSecret(row.refreshToken) })
     : null;
   if (!token) {
     await requireDb().prepare(
-      `UPDATE linear_connections SET status = 'reauthorize_required', updated_at = CURRENT_TIMESTAMP WHERE workspace_id = ?`,
-    ).bind(workspaceId).run();
+      `UPDATE linear_connections SET status = 'reauthorize_required', updated_at = CURRENT_TIMESTAMP
+       WHERE workspace_id = ? AND encrypted_refresh_token IS ?`,
+    ).bind(workspaceId, row.refreshToken).run();
     return { kind: "reauthorize" };
   }
-  await saveConnection(workspaceId, row.connectedBy, token);
-  return { kind: "ok", token: token.access_token! };
+  const saved = await requireDb().prepare(
+    `UPDATE linear_connections SET encrypted_access_token = ?, encrypted_refresh_token = ?, expires_at = ?,
+     updated_at = CURRENT_TIMESTAMP WHERE workspace_id = ? AND encrypted_refresh_token = ?`,
+  ).bind(
+    await encryptSecret(token.access_token!),
+    token.refresh_token ? await encryptSecret(token.refresh_token) : null,
+    expiryOf(token),
+    workspaceId,
+    row.refreshToken,
+  ).run();
+  if (saved.meta.changes === 1) return { kind: "ok", token: token.access_token! };
+  // Another request changed the row. Use what it left. A removed connection stays
+  // removed, and it does not fall back to the deployment key.
+  return (await connectionRow(workspaceId)) ? linearAccessToken(workspaceId) : { kind: "reauthorize" };
 }
 
 /** Revoke at Linear, then delete. The local token goes even when Linear is down. */

@@ -74,6 +74,8 @@ const omittedKey = (key: string): boolean => {
     normalised === "rawerror" ||
     normalised === "executionerror" ||
     normalised === "failurereason" ||
+    // The owner's done marks. They also carry a digest of record text and metadata.
+    normalised === "triage" ||
     (normalised.startsWith("hydra") && (
       normalised.endsWith("id") ||
       normalised.endsWith("ids") ||
