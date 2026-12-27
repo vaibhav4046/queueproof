@@ -9,6 +9,7 @@ import {
 import { hydraClientForWorkspace } from "./hydradb-account";
 import { requireDb } from "./runtime";
 import { audit, createId, ensureCoreSchema } from "./store";
+import { triageForRun } from "./triage";
 import { ACTIVE_FORMULA, DEFAULT_POLICY_VERSION, rank } from "../../packages/ranking/src";
 import {
   isPotentialPromptInjection,
@@ -1412,10 +1413,12 @@ export async function listQueueForWorkspace(workspaceId: string) {
     )
     .bind(workspaceId, latest.id)
     .all<Record<string, unknown>>();
+  const triage = await triageForRun(workspaceId, latest.id);
   return {
     generatedAt: latest.completed_at,
     items: rows.results.map((row) => ({
       ...row,
+      triage: triage.get(String(row.taskId)),
       componentScores: JSON.parse(String(row.componentScores ?? "{}")),
       penalties: JSON.parse(String(row.penalties ?? "{}")),
       packet: JSON.parse(String(row.packetJson ?? "{}")),

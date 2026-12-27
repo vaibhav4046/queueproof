@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 const timestamps = {
   createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
@@ -646,3 +646,38 @@ export const auditEvents = sqliteTable(
   },
   (table) => [index("audit_events_workspace_created_idx").on(table.workspaceId, table.createdAt)],
 );
+
+export const taskTriage = sqliteTable(
+  "task_triage",
+  {
+    workspaceId: text("workspace_id").notNull(),
+    taskKey: text("task_key").notNull(),
+    state: text("state").notNull(),
+    version: integer("version").notNull(),
+    evidenceKeysJson: text("evidence_keys_json").notNull(),
+    actorId: text("actor_id").notNull(),
+    updatedAt: text("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [primaryKey({ columns: [table.workspaceId, table.taskKey] })],
+);
+
+export const linearConnections = sqliteTable("linear_connections", {
+  workspaceId: text("workspace_id").primaryKey(),
+  encryptedAccessToken: text("encrypted_access_token").notNull(),
+  encryptedRefreshToken: text("encrypted_refresh_token"),
+  expiresAt: text("expires_at").notNull(),
+  scope: text("scope").notNull(),
+  status: text("status").notNull().default("connected"),
+  connectedBy: text("connected_by").notNull(),
+  ...timestamps,
+});
+
+export const linearOauthStates = sqliteTable("linear_oauth_states", {
+  stateHash: text("state_hash").primaryKey(),
+  workspaceId: text("workspace_id").notNull(),
+  userId: text("user_id").notNull(),
+  encryptedCodeVerifier: text("encrypted_code_verifier").notNull(),
+  expiresAt: text("expires_at").notNull(),
+  consumedAt: text("consumed_at"),
+  createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+});

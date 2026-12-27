@@ -262,6 +262,28 @@ const schemaStatements = [
   )`,
   `CREATE INDEX IF NOT EXISTS benchmark_publication_tokens_release_idx
     ON benchmark_publication_tokens(workspace_id, release_sha)`,
+  // A person's triage mark. It is keyed by evidence, not by task row id, because each
+  // queue build creates new task rows. `version` is the optimistic-concurrency token.
+  `CREATE TABLE IF NOT EXISTS task_triage (
+    workspace_id TEXT NOT NULL, task_key TEXT NOT NULL, state TEXT NOT NULL,
+    version INTEGER NOT NULL, evidence_keys_json TEXT NOT NULL, actor_id TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (workspace_id, task_key)
+  )`,
+  // Linear OAuth. Tokens are encrypted. A state value is stored only as a hash and is
+  // single-use.
+  `CREATE TABLE IF NOT EXISTS linear_connections (
+    workspace_id TEXT PRIMARY KEY, encrypted_access_token TEXT NOT NULL,
+    encrypted_refresh_token TEXT, expires_at TEXT NOT NULL, scope TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'connected', connected_by TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE TABLE IF NOT EXISTS linear_oauth_states (
+    state_hash TEXT PRIMARY KEY, workspace_id TEXT NOT NULL, user_id TEXT NOT NULL,
+    encrypted_code_verifier TEXT NOT NULL, expires_at TEXT NOT NULL, consumed_at TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`,
   `CREATE TABLE IF NOT EXISTS audit_events (
     id TEXT PRIMARY KEY, workspace_id TEXT, actor_id TEXT NOT NULL,
     operation TEXT NOT NULL, operation_id TEXT NOT NULL, target_type TEXT,
