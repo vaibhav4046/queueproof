@@ -162,7 +162,8 @@ export type LinearToken =
 export async function linearAccessToken(workspaceId: string): Promise<LinearToken> {
   const row = await connectionRow(workspaceId);
   if (!row) return { kind: "none" };
-  if (row.status !== "connected") return { kind: "reauthorize" };
+  // Removing the OAuth settings is the kill switch: no stored token is used.
+  if (!linearOAuthConfig() || row.status !== "connected") return { kind: "reauthorize" };
   if (Date.parse(row.expiresAt) - Date.now() > REFRESH_MARGIN_MS) {
     return { kind: "ok", token: await decryptSecret(row.accessToken) };
   }
