@@ -474,6 +474,12 @@ function useDialogBehavior<T extends HTMLElement>(
   return dialogRef;
 }
 
+/**
+ * The task brief that "Send for review" carries to /approvals. It lives outside React:
+ * each route mounts its own QueueProofApp, so component state does not survive the move.
+ */
+let pendingProposalPacket: Packet | null = null;
+
 export default function QueueProofApp({
   initialView,
   initialError,
@@ -507,7 +513,7 @@ export default function QueueProofApp({
       : { generatedAt: null, items: [] },
   );
   const [selectedPacket, setSelectedPacket] = useState<Packet | null>(null);
-  const [proposalPacket, setProposalPacket] = useState<Packet | null>(null);
+  const [proposalPacket, setProposalPacket] = useState<Packet | null>(() => pendingProposalPacket);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState("");
@@ -715,10 +721,10 @@ export default function QueueProofApp({
           })}
         </nav>
         <div className="header-status sidebar-bottom">
-          <button className="command-trigger" onClick={() => setCommandOpen(true)} aria-label={`Open command palette (${shortcut.spoken} K)`}><Search size={14} /><kbd>{shortcut.symbol}K</kbd></button>
+          <button className="command-trigger" onClick={() => setCommandOpen(true)} aria-label={`${shortcut.symbol}K: open command palette`} title={`Open command palette (${shortcut.spoken} K)`}><Search size={14} /><kbd>{shortcut.symbol}K</kbd></button>
           <AccountControl actor={view.actor} workspaceId={view.workspace.id} />
           <span className="demo-badge" aria-label={publicSandbox ? `Reviewer workspace, ${verified.length} verified sources` : `${verified.length} verified sources`}><span className={verified.length ? "status-orb live" : "status-orb"} />{publicSandbox ? `Reviewer workspace · ${verified.length}` : `${verified.length} verified`}</span>
-          <details className="nav-menu utility-menu"><summary aria-label="Open help and developer menu"><MoreHorizontal size={17} /><span>More</span></summary><div className="nav-popover nav-popover-right"><Link href="/developer"><Bot size={15} />ChatGPT</Link><Link href="/method"><Braces size={15} />How it works</Link><Link href="/support"><CircleHelp size={15} />Help</Link><Link href="/privacy"><ShieldCheck size={15} />Policies</Link></div></details>
+          <details className="nav-menu utility-menu"><summary aria-label="More: help and developer menu"><MoreHorizontal size={17} /><span>More</span></summary><div className="nav-popover nav-popover-right"><Link href="/developer"><Bot size={15} />ChatGPT</Link><Link href="/method"><Braces size={15} />How it works</Link><Link href="/support"><CircleHelp size={15} />Help</Link><Link href="/privacy"><ShieldCheck size={15} />Policies</Link></div></details>
         </div>
       </aside>
       <header className="mobile-header">
@@ -770,13 +776,13 @@ export default function QueueProofApp({
         {tab === "lab" && <LabScreen setError={setError} />}
         {tab === "replay" && <ReplayScreen workspaceId={view.workspace.id} setError={setError} />}
         {tab === "approvals" && <ApprovalsScreen key={proposalPacket?.packet_id ?? "approvals"}
-          seedPacket={proposalPacket} onSeedUsed={() => setProposalPacket(null)}
+          seedPacket={proposalPacket} onSeedUsed={() => { pendingProposalPacket = null; setProposalPacket(null); }}
           setError={setError} setNotice={setNotice} readOnly={publicSandbox} />}
         {tab === "agent" && <AgentScreen workspace={view} setError={setError} setNotice={setNotice} readOnly={publicSandbox} publicOrigin={publicOrigin} />}
       </main>
       </div>
       {selectedPacket && <PacketDrawer packet={selectedPacket} readOnly={publicSandbox} onClose={() => setSelectedPacket(null)}
-        onPropose={() => { setProposalPacket(selectedPacket); setSelectedPacket(null); navigateTab("approvals"); }} />}
+        onPropose={() => { pendingProposalPacket = selectedPacket; setProposalPacket(selectedPacket); setSelectedPacket(null); navigateTab("approvals"); }} />}
       {commandOpen && <CommandPalette query={commandQuery} setQuery={setCommandQuery} onClose={() => setCommandOpen(false)} onNavigate={(next) => { navigateTab(next); setCommandOpen(false); }} />}
     </div>
   );
@@ -891,9 +897,9 @@ function AccountControl({ actor, workspaceId, mobile = false, verifiedCount = 0 
   }
 
   return <details className={`account-menu${mobile ? " mobile-account-menu" : ""}`}>
-    <summary aria-label={`Account menu for ${actor.displayName}`}>
+    <summary>
       <span className="account-avatar" aria-hidden="true">{actor.displayName.slice(0, 1).toUpperCase()}</span>
-      <span>{actor.displayName}</span>
+      <span>{actor.displayName}</span><span className="sr-only">: account menu</span>
     </summary>
     <div className="account-popover">
       <small>{actor.authType === "supabase" ? "Private QueueProof workspace" : "Private owner workspace"}</small>
@@ -1580,7 +1586,7 @@ function AskScreen({ workspaceId, verified, connectorsLoaded, onOpenSources, onO
           <span><Zap size={14} />{result.trace.mode === "thinking" ? "Investigate" : result.trace.mode}</span>
         </div>
         <article className={`answer-surface ${resultTone}`}>
-          <div className="answer-kicker"><span>{resultTone === "abstained" ? "INSUFFICIENT EVIDENCE" : resultTone === "partial" ? "PARTIAL EVIDENCE" : "GROUNDED ANSWER"}</span><button className="copy-id" onClick={() => void navigator.clipboard.writeText(result.retrieval_receipt.query_id)} title="Copy query receipt ID" aria-label="Copy query receipt ID"><code>{result.retrieval_receipt.query_id.slice(-8)}</code><Clipboard size={12} /></button></div>
+          <div className="answer-kicker"><span>{resultTone === "abstained" ? "INSUFFICIENT EVIDENCE" : resultTone === "partial" ? "PARTIAL EVIDENCE" : "GROUNDED ANSWER"}</span><button className="copy-id" onClick={() => void navigator.clipboard.writeText(result.retrieval_receipt.query_id)} title="Copy query receipt ID" aria-label={`${result.retrieval_receipt.query_id.slice(-8)}: copy query receipt ID`}><code>{result.retrieval_receipt.query_id.slice(-8)}</code><Clipboard size={12} /></button></div>
           <p className="result-question"><small>QUESTION</small>{result.question ?? submittedQuestion}</p>
           <h2><CitedAnswer text={result.answer} citations={result.citations} onOpen={(evidence, index) => setCitationPreview({ evidence, index })} /></h2>
           <div className="answer-verdict">{resultTone === "grounded" ? <CircleCheck size={17} /> : <CircleAlert size={17} />}<span><strong>{result.validation.citedClaimCount}/{result.validation.claimCount} claims cited</strong> · {resultTone === "abstained" ? "no unsupported answer was generated" : resultTone === "partial" ? "supported claims are shown, but evidence gaps remain" : "unsupported prose is blocked"}</span></div>
