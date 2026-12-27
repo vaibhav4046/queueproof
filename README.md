@@ -21,6 +21,99 @@ of being smoothed over by the model.
 - 60-second walkthrough script: [docs/DEMO_SCRIPT_60S.md](docs/DEMO_SCRIPT_60S.md)
 - Submission copy: [docs/SUBMISSION_COPY.md](docs/SUBMISSION_COPY.md)
 
+## The hard problem: a done mark that never hides new work
+
+A queue build makes new task rows each time. So a person's "done" mark cannot stay on the row
+id. It must stay on the evidence that the person saw. It must survive a rebuild, and it must
+never hide new evidence. Two sessions must not overwrite each other.
+
+```mermaid
+graph LR
+  B["Queue build"] --> E["Evidence of each task"]
+  E --> F["Fingerprint: source record, text, state fields"]
+  M[("task_triage: fingerprints seen, version")] --> R{"Any new fingerprint?"}
+  F --> R
+  R -- "no" --> K["Keep the mark"]
+  R -- "yes" --> O["Open again: new evidence"]
+  U["Click"] -- "expectedVersion" --> S["One SQL statement compares and writes"]
+  S -- "1 row" --> M
+  S -- "0 rows: 409" --> RB["Screen rolls back"]
+```
+
+![Priority score over queue builds, with the source and time of each number (simulated data)](docs/assets/queue-history.png)
+
+### Try it with one command
+
+All data and both providers (HydraDB and Linear) are **simulated**. No account or key is needed.
+
+```bash
+pnpm install --frozen-lockfile && pnpm demo:simulated
+```
+
+The command builds the app on the first run, prints an address and a one-run owner key, and
+serves until Ctrl+C. See [DEMO.md](DEMO.md) for a 2-minute script.
+
+### Measured
+
+`pnpm eval:carryover` runs the real queue compiler twice for each of 12 simulated cases.
+
+| How a mark is carried | Correct | Hid new evidence | Reopened without cause |
+| --- | --- | --- | --- |
+| Task row id (the old state: no carry) | 5/12 | 0 | 7 |
+| Same title | 8/12 | **3** | 1 |
+| Evidence fingerprint (this design) | **11/12** | **0** | 1 |
+
+The same command holds 25 writes until all of them pass the version check in code. The
+database accepts 1. `pnpm test:integration` sends 25 parallel HTTP writes: 1 gets 200 and 24
+get 409.
+
+The one wrong case: retrieval returns a different part of the same record, and the task opens
+again. The design prefers that error. A false reopen costs one click. A hidden task loses work.
+
+The 12 cases are mine and the records are simulated. They show the behaviour of the rule. They
+do not show how often each case occurs in real data.
+
+### Also in this branch
+
+| What | Where to see it | Proof |
+| --- | --- | --- |
+| Priority score chart. Each number has a source and an "as of" time. | `/queue` | `pnpm test:flow` |
+| Optimistic done mark with rollback | `/queue` | `pnpm test:flow` |
+| Each HydraDB call shown while it runs (NDJSON stream) | `/` | `pnpm test:integration` |
+| Linear OAuth 2.0 with PKCE, one connection per workspace | `/approvals` | `pnpm test:integration` (fake Linear) |
+| .NET 8 reporting API on SQL Server 2022 | [reporting/](reporting/README.md) | `dotnet test` |
+| Example customer case: spec, rollout, runbook | [docs/CUSTOMER_CASE.md](docs/CUSTOMER_CASE.md) | — |
+
+The chart shows priority scores, not prices. QueueProof holds work evidence. It has no price data.
+
+### Limits of these additions
+
+- **The real Linear connection is not tested.** The OAuth and GraphQL calls run against a fake
+  that follows Linear's published documentation. The owner must register a Linear app. See
+  [the steps](DEMO.md#connect-a-real-linear-account).
+- The demo sets the build times to past days, so that the chart has a time axis. The data is
+  labelled simulated.
+- The history uses the last 20 builds and shows 5 tasks. It is not shown in the public sandbox.
+- A mark has two states: open and done. There is no snooze.
+- The reporting copy is a manual full import from a SQLite file.
+- The browser test uses Google Chrome on a desktop viewport. axe finds only a part of the
+  accessibility faults. I did not test with a screen reader.
+
+### Design decisions
+
+- **Fingerprint the record text, not the extracted task sentence.** A new sentence such as "the
+  fix regressed" can leave the task sentence as it was. The fingerprint includes status,
+  deadline and assignee, because they change the meaning and not the text.
+- **Compare and write in one SQL statement.** A check in code followed by a write lets two
+  requests pass.
+- **SQLite and libSQL, not PostgreSQL.** The product stores data in libSQL. A PostgreSQL adapter
+  would test code that no deployment runs. The integration tests run on a SQLite file and on a
+  real libSQL server.
+- **NDJSON over `fetch`, not Server-Sent Events.** The question is a POST body, and
+  `EventSource` sends only GET.
+- **A broken Linear connection does not fall back to the deployment key.** The issue would be
+  created by another identity.
+
 ## The problem
 
 A team's answer to "what ships next, and what blocks it?" is spread across chat, issue
@@ -316,6 +409,14 @@ pnpm eval:rag
 pnpm benchmark:router
 pnpm build
 pnpm deploy:check
+```
+
+Then, on the built app:
+
+```bash
+pnpm eval:carryover       # the table above
+pnpm test:integration     # API over HTTP on a SQLite file; set QP_LIBSQL_URL for a libSQL server
+pnpm test:flow            # browser flow and axe checks; needs Google Chrome
 ```
 
 `pnpm build` is the exact native Next.js webpack build used by Vercel. The historical
