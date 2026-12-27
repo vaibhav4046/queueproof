@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - "gap-proof-**"
 
 permissions:
   contents: read
@@ -71,3 +72,81 @@ jobs:
 
       - name: Verify deployment bindings
         run: pnpm deploy:check
+
+  integration:
+    name: API on SQLite and libSQL, and the browser flow
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      libsql:
+        image: ghcr.io/tursodatabase/libsql-server:latest
+        ports:
+          - 3180:8080
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4.4.0
+        with:
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22.13.0
+          cache: pnpm
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build production application
+        run: pnpm build
+
+      - name: Integration tests on a SQLite file
+        run: pnpm test:integration
+
+      - name: Integration tests on a libSQL server
+        run: pnpm test:integration
+        env:
+          QP_LIBSQL_URL: http://127.0.0.1:3180
+
+      # The runner image includes Google Chrome, so no browser is downloaded.
+      - name: End-to-end flow and accessibility checks in a browser
+        run: pnpm test:flow
+
+  reporting:
+    name: .NET reporting API on SQL Server
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Start SQL Server 2022 Developer
+        run: |
+          password="Qp1!$(openssl rand -hex 16)"
+          echo "::add-mask::$password"
+          docker run -d --name qp-mssql --memory 2g -e ACCEPT_EULA=Y -e MSSQL_PID=Developer \
+            -e MSSQL_MEMORY_LIMIT_MB=1536 -e "MSSQL_SA_PASSWORD=$password" \
+            -p 127.0.0.1:14333:1433 mcr.microsoft.com/mssql/server:2022-latest
+          echo "QP_MSSQL=Server=127.0.0.1,14333;User Id=sa;Password=$password;TrustServerCertificate=True" >> "$GITHUB_ENV"
+          for attempt in $(seq 1 60); do
+            docker exec qp-mssql /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$password" -Q "SELECT 1" && exit 0
+            sleep 2
+          done
+          docker logs qp-mssql
+          exit 1
+
+      - name: Run xUnit tests
+        run: dotnet test reporting/tests/QueueProof.Reporting.Tests.csproj
+
+      - name: Build the reporting image
+        run: docker build -t qp-reporting reporting
