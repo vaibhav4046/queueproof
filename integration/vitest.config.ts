@@ -4,7 +4,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     environment: "node",
-    include: ["integration/**/*.itest.ts"],
+    include: process.env.QP_FLOW ? ["integration/**/*.e2e.ts"] : ["integration/**/*.itest.ts"],
     fileParallelism: false,
     testTimeout: 90_000,
     hookTimeout: 120_000,

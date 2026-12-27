@@ -81,8 +81,10 @@ export async function startStack({ port = 3100, fakePort = 3190, libsqlUrl = "",
       if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(server.pid), "/T", "/F"]);
       else server.kill("SIGTERM");
     }
-    await new Promise((done) => fakeServer.close(done));
-    fakeServer.closeAllConnections?.();
+    // Drop keep-alive sockets first, or close() waits for them.
+    const closed = new Promise((done) => fakeServer.close(done));
+    fakeServer.closeAllConnections();
+    await closed;
   };
 
   for (let attempt = 0; attempt < 120 && !(await reachable(`${origin}/api/health/live`)); attempt += 1) {

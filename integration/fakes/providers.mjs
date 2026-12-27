@@ -12,7 +12,7 @@ const hoursAgo = (hours) => new Date(Date.now() - hours * 3_600_000).toISOString
 
 const record = (id, provider, title, excerpt, hours, metadata = {}) => ({
   id, provider, title: `${title} (simulated)`, excerpt, timestamp: hoursAgo(hours),
-  chunkId: `${id}-chunk-1`, metadata: { simulated: true, ...metadata },
+  chunkId: `${id}-chunk-1`, metadata: /** @type {Record<string, unknown>} */ ({ simulated: true, ...metadata }),
 });
 
 /** The evidence that each build sees. Later builds add and change records. */

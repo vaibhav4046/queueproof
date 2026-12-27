@@ -27,6 +27,8 @@
     "typecheck": "node ./node_modules/typescript/bin/tsc --noEmit",
     "test": "node ./node_modules/vitest/vitest.mjs run --config vitest.config.ts --pool=threads --maxWorkers=1 --fileParallelism=false",
     "test:e2e": "node scripts/run-e2e.mjs",
+    "test:flow": "node integration/run-flow.mjs",
+    "demo:simulated": "node integration/demo.mjs",
     "test:integration": "node ./node_modules/vitest/vitest.mjs run --config integration/vitest.config.ts --disableConsoleIntercept",
     "test:mcp": "node ./node_modules/vitest/vitest.mjs run --config vitest.config.ts tests/mcp.test.ts",
     "test:security": "node ./node_modules/vitest/vitest.mjs run --config vitest.config.ts tests/security.test.ts",
@@ -70,6 +72,7 @@
     "zod": "4.6.6"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@cloudflare/vite-plugin": "1.50.0",
     "@tailwindcss/postcss": "4.2.1",
     "@types/node": "22.19.19",
@@ -81,6 +84,7 @@
     "eslint": "9.39.4",
     "eslint-config-next": "16.4.6",
     "js-yaml": "4.3.1",
+    "playwright-core": "1.66.1",
     "react-server-dom-webpack": "19.2.8",
     "tailwindcss": "4.2.1",
     "typescript": "5.9.3",
