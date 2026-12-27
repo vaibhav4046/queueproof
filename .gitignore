@@ -56,3 +56,7 @@ docs/continuity/
 
 # local databases (demo and tests)
 /.data/
+
+# .NET reporting API
+reporting/**/bin/
+reporting/**/obj/
