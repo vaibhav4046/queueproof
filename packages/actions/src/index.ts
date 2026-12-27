@@ -103,13 +103,15 @@ async function graphql<T>(
   variables: Record<string, unknown>,
   fetchImpl: FetchLike,
   timeoutMs: number,
+  oauth = false,
 ): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetchImpl(LINEAR_ENDPOINT, {
       method: "POST",
-      headers: { Authorization: apiKey, "Content-Type": "application/json" },
+      // Linear takes a personal API key bare and an OAuth access token as a Bearer token.
+      headers: { Authorization: oauth ? `Bearer ${apiKey}` : apiKey, "Content-Type": "application/json" },
       body: JSON.stringify({ query, variables }),
       signal: controller.signal,
     });
@@ -146,9 +148,9 @@ export type CreatedIssue = { id: string; identifier: string; url: string };
  * returns success:false or omits the issue must not be reported as a completed write.
  */
 export async function createIssue(
-  options: { apiKey: string; payload: IssuePayload; fetchImpl?: FetchLike; timeoutMs?: number },
+  options: { apiKey: string; payload: IssuePayload; fetchImpl?: FetchLike; timeoutMs?: number; oauth?: boolean },
 ): Promise<CreatedIssue> {
-  const { apiKey, payload, fetchImpl = fetch, timeoutMs = 15_000 } = options;
+  const { apiKey, payload, fetchImpl = fetch, timeoutMs = 15_000, oauth } = options;
   const data = await graphql<{ issueCreate?: { success?: boolean; issue?: Partial<CreatedIssue> } }>(
     apiKey,
     `mutation CreateIssue($input: IssueCreateInput!) {
@@ -164,6 +166,7 @@ export async function createIssue(
     },
     fetchImpl,
     timeoutMs,
+    oauth,
   );
 
   const issue = data.issueCreate?.issue;

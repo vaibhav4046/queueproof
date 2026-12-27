@@ -30,6 +30,10 @@ const ownerControlRoutes = [
   "app/api/mcp-tokens/route.ts",
   "app/api/providers/route.ts",
   "app/api/query/route.ts",
+  "app/api/queue/triage/route.ts",
+  "app/api/integrations/linear/route.ts",
+  "app/api/integrations/linear/start/route.ts",
+  "app/api/integrations/linear/callback/route.ts",
 ];
 
 describe("management route authorization", () => {

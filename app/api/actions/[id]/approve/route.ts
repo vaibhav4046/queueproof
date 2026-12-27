@@ -1,6 +1,7 @@
 import { apiError, noStoreJson } from "../../../../../lib/server/api";
 import { deploymentLinearCredential } from "../../../../../lib/server/action-execution";
 import { requirePrivateControlActor, requireRequestActor } from "../../../../../lib/server/identity";
+import { linearAccessToken } from "../../../../../lib/server/linear-oauth";
 import { requireDb, runtimeEnv } from "../../../../../lib/server/runtime";
 import { audit, createId, ensureCoreSchema, requireWorkspaceForUser } from "../../../../../lib/server/store";
 import { ProviderError, createIssue, type IssuePayload } from "../../../../../packages/actions/src";
@@ -115,7 +116,17 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
       riskClass: "high",
     });
 
-    const apiKey = deploymentLinearCredential({
+    // The workspace's own Linear connection comes first. A broken connection does not fall
+    // back to the deployment key, because that would create the issue as another identity.
+    // Resolve the token before the execution slot is claimed, so a failed refresh costs nothing.
+    const linear = await linearAccessToken(workspaceId);
+    if (linear.kind === "reauthorize") {
+      return noStoreJson(
+        { ok: true, approved: true, executed: false, message: "Approval recorded. Connect Linear again, then execute." },
+        { status: 202 },
+      );
+    }
+    const apiKey = linear.kind === "ok" ? linear.token : deploymentLinearCredential({
       actorId: actor.id,
       workspaceId,
       env: runtimeEnv() as Record<string, unknown>,
@@ -153,7 +164,7 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
     }
 
     try {
-      const issue = await createIssue({ apiKey, payload });
+      const issue = await createIssue({ apiKey, payload, oauth: linear.kind === "ok" });
       await db
         .prepare(
           `UPDATE action_executions SET status = 'succeeded', provider_response_id = ?,
