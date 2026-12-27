@@ -44,6 +44,7 @@ import {
   publicDtoForActor,
   publicQueryReference,
 } from "../../../lib/server/public-dto";
+import { ASK_STREAM_TYPE, type AskStreamEvent } from "../../../lib/ask-stream";
 
 type Connector = { id: string; hydradbConnectorId: string; provider: string; database: string; collection: string | null };
 type RetrievalScope = {
@@ -93,7 +94,45 @@ function textFrom(row: Row, keys: string[]) {
   return null;
 }
 
+type Emit = (event: AskStreamEvent) => void;
+
+/**
+ * Plain JSON by default. A client that accepts NDJSON gets one line for each stage and
+ * HydraDB call while the answer is built, then the same status and body on the last line.
+ */
 export async function POST(request: Request) {
+  if (!request.headers.get("accept")?.includes(ASK_STREAM_TYPE)) return answer(request, () => {});
+
+  const encoder = new TextEncoder();
+  const stream = new TransformStream<Uint8Array, Uint8Array>();
+  const writer = stream.writable.getWriter();
+  // A write fails only when the client has gone. The answer still completes and persists.
+  const emit: Emit = (event) => {
+    writer.write(encoder.encode(`${JSON.stringify(event)}\n`)).catch(() => {});
+  };
+  // Start inside the request scope, so that cookies() still resolves.
+  void answer(request, emit).then(async (response) => {
+    const text = await response.text();
+    let body: unknown;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      body = { ok: false, error: text };
+    }
+    emit({ type: "done", status: response.status, body });
+  }).finally(() => writer.close().catch(() => {}));
+  return new Response(stream.readable, {
+    headers: {
+      "Content-Type": `${ASK_STREAM_TYPE}; charset=utf-8`,
+      // no-transform stops compression from buffering the stream.
+      "Cache-Control": "no-store, no-transform",
+      "X-Content-Type-Options": "nosniff",
+      "X-Accel-Buffering": "no",
+    },
+  });
+}
+
+async function answer(request: Request, emit: Emit): Promise<Response> {
   let failureContext: {
     recorder: ReturnType<typeof createQueryWorkflowRecorder>;
     startedAt: number;
@@ -286,6 +325,8 @@ export async function POST(request: Request) {
           callNumber,
           queryMode,
         );
+        emit({ type: "tool_call", callId: callNumber, tool: "hydradb.query", providers: queryProviders,
+          mode: queryMode, queryBy, phase });
         const callStarted = Date.now();
         const boundedSignal = queryMode === "thinking"
           ? AbortSignal.any([request.signal, AbortSignal.timeout(THINKING_QUERY_TIMEOUT_MS)])
@@ -330,6 +371,7 @@ export async function POST(request: Request) {
             sourceIds: scope.sourceIds ?? [], requestId: null,
             queryTermCount: queryText.split(/\s+/).filter(Boolean).length,
             latencyMs: callLatencyMs, error: message });
+          emit({ type: "tool_result", callId: callNumber, ok: false, records: 0, latencyMs: callLatencyMs });
           await recorder.markResponse({
             providers: queryProviders,
             ok: false,
@@ -350,6 +392,7 @@ export async function POST(request: Request) {
         const callLatencyMs = Date.now() - callStarted;
         const callEvidence: RetrievedEvidence[] = [];
         if (!response.ok) {
+          emit({ type: "tool_result", callId: callNumber, ok: false, records: 0, latencyMs: callLatencyMs });
           await recorder.markResponse({
             providers: queryProviders,
             ok: false,
@@ -428,6 +471,7 @@ export async function POST(request: Request) {
             callEvidence.push(retained);
           });
         });
+        emit({ type: "tool_result", callId: callNumber, ok: true, records: callEvidence.length, latencyMs: callLatencyMs });
         const evidenceByProvider = callEvidence.reduce((map, item) => {
           const ids = map.get(item.provider) ?? [];
           ids.push(item.id);
@@ -627,6 +671,7 @@ export async function POST(request: Request) {
       `Normalized ${deduped.length} attributable records and retained provider, connector, source, and evidence lineage.`,
       { callCount: trace.length, latencyMs: Date.now() - started },
     );
+    emit({ type: "stage", stage: "synthesising" });
     const lexicalSynthesis = synthesiseGroundedAnswer(question, deduped);
     // Optional cross-encoder support check; off (and output identical) unless
     // QUEUEPROOF_RERANKER_URL is configured. Fails open with a visible status.
