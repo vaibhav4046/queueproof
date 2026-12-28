@@ -7,7 +7,7 @@
  * Providers and data are SIMULATED. Needs `pnpm build` and Google Chrome.
  */
 import AxeBuilder from "@axe-core/playwright";
-import { chromium, type Browser, type Page } from "playwright-core";
+import { chromium, type Browser, type Locator, type Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { VIEWPORTS } from "./check";
 import { startStack } from "./stack.mjs";
@@ -60,6 +60,16 @@ const inspectFocus = (page: Page) => page.evaluate(() => {
   element.focus({ preventScroll: true });
   return { done: false as const, name, visible: focused !== resting, covered };
 });
+
+/** Press Tab until the control has the focus. A control that Tab cannot reach fails. */
+async function tabTo(page: Page, control: Locator) {
+  await control.waitFor();
+  for (let step = 0; step < MAX_STOPS * 2; step += 1) {
+    if (await control.evaluate((element) => element === document.activeElement)) return;
+    await page.keyboard.press("Tab");
+  }
+  throw new Error(`Tab does not reach ${control}`);
+}
 
 describe("keyboard and pointer", () => {
   beforeAll(async () => {
@@ -130,7 +140,7 @@ describe("keyboard and pointer", () => {
     await open(page, "/queue");
 
     const first = page.locator("button.hero-packet");
-    await first.focus();
+    await tabTo(page, first);
     await page.keyboard.press("Enter");
     const dialog = page.getByRole("dialog");
     await dialog.waitFor();
@@ -140,19 +150,18 @@ describe("keyboard and pointer", () => {
     expect(await first.evaluate((element) => element === document.activeElement), "focus returns to the task").toBe(true);
 
     const mark = page.getByRole("button", { name: /^Mark done:/ }).last();
-    await mark.focus();
+    await tabTo(page, mark);
     await page.keyboard.press("Space");
     await page.getByRole("button", { name: /^Reopen:/ }).waitFor();
 
-    await page.getByRole("button", { name: "Show the brief" }).focus();
+    await tabTo(page, page.getByRole("button", { name: "Show the brief" }));
     await page.keyboard.press("Enter");
     await page.getByRole("heading", { name: "Do first" }).waitFor();
 
     await page.keyboard.press("Control+k");
     await page.getByRole("dialog", { name: "Navigate QueueProof" }).waitFor();
     await page.keyboard.type("Sources");
-    await page.keyboard.press("Tab");
-    await page.getByRole("button", { name: "Sources" }).focus();
+    await tabTo(page, page.getByRole("dialog").getByRole("button", { name: "Sources" }));
     await page.keyboard.press("Enter");
     await page.waitForURL("**/evidence");
     await context.close();

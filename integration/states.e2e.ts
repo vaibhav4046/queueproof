@@ -152,6 +152,13 @@ describe("every screen state, at desktop and 320 px", () => {
         at(stack, "history", "/replay", "No questions here yet."),
         at(stack, "benchmarks", "/benchmarks", "Run the live benchmark"),
         at(stack, "developer", "/developer", "Developer setup for other MCP clients"),
+        { name: "sources, connecting", run: async (page) => {
+          const release = await hold(page, "/api/workspace/connect-all", "POST");
+          await open(stack, page, "/evidence");
+          await page.getByRole("button", { name: "Connect everything" }).click();
+          await see(page, "Connecting every source");
+          return release;
+        } },
         connectAll("sources, key needed", { error: "Give a HydraDB API key." }, 428, "HydraDB API key"),
         connectAll("sources, connect failed", { error: "Simulated failure." }, 500, "Simulated failure."),
         connectAll("sources, connect result", {
@@ -356,8 +363,8 @@ describe("every screen state, at desktop and 320 px", () => {
           await page.getByRole("button", { name: "Ask a follow-up" }).click();
           await page.getByLabel("Cross-source proof question").fill("Which customer does AUTH-41 block?");
           await page.getByRole("button", { name: "Ask QueueProof", exact: true }).click();
-          await see(page, "Which customer does AUTH-41 block?");
-          await see(page, /claims? cited/);
+          // The question box and the first turn also hold these words. Only the new result does this.
+          await page.locator(".result-question").filter({ hasText: "Which customer does AUTH-41 block?" }).waitFor();
         } },
         { name: "ask, answer withheld", run: async (page) => {
           await ask(stack, page, "What colour is the zeppelin?");
@@ -452,7 +459,7 @@ describe("every screen state, at desktop and 320 px", () => {
           await page.getByRole("dialog").getByText("Slack (simulated)").first().waitFor({ state: "attached" });
         }),
         importDialog("import, loading", "Checking this HydraDB account", (page) => hold(page, "/api/hydradb/connectors")),
-        importDialog("import, nothing to add", /No (other|new|additional)|already/i, async () => {}),
+        importDialog("import, nothing to add", "Everything accessible is already in QueueProof.", async () => {}),
         importDialog("import, list", "2 available", async (page) => {
           await answer(page, "/api/hydradb/connectors", { connectors: ["github", "notion"].map((provider) => ({
             hydradbConnectorId: `sim-new-${provider}`, provider, name: `${provider} with a long account name (simulated)`,
@@ -476,6 +483,7 @@ describe("every screen state, at desktop and 320 px", () => {
         sources("relationship map", async (page) => {
           await open(stack, page, "/evidence");
           await page.locator("details.relationship-disclosure > summary").click();
+          await page.locator(".relationship-panel-body").waitFor();
           await page.locator(".relationship-panel-body [role=status]").waitFor({ state: "detached" });
         }),
 
@@ -491,7 +499,7 @@ describe("every screen state, at desktop and 320 px", () => {
           await page.getByRole("button", { name: "Create developer key" }).click();
           await see(page, "Simulated failure.");
         }),
-        at(stack, "developer, bad authorize link", "/developer?oauth=invalid_request", "Developer setup"),
+        at(stack, "developer, bad authorize link", "/developer?oauth=invalid_request", "could not accept the request from the AI client"),
         at(stack, "consent for an AI client", consent, "This client will be able to"),
         at(stack, "owner, signed in", "/owner", "Owner controls are available"),
 
@@ -610,7 +618,11 @@ describe("every screen state, at desktop and 320 px", () => {
         { env: { ...process.env, QUEUEPROOF_SQLITE_PATH: owner.databasePath, TURSO_DATABASE_URL: "" }, encoding: "utf8" });
       expect(provision.status, provision.stderr).toBe(0);
       problems.push(...await walk(stack, "public", [
-        ...APP_ROUTES.map((route) => at(stack, route, route, /./)),
+        // The app shell and a heading: any text would also match an error page.
+        ...APP_ROUTES.map((route): State => ({ name: route, run: async (page) => {
+          await open(stack, page, route);
+          await page.locator(".qp-app main :is(h1, h2)").first().waitFor();
+        } })),
         { name: "task open", run: async (page) => {
           await open(stack, page, "/queue");
           await page.locator("button.hero-packet").click();

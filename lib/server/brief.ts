@@ -19,7 +19,7 @@ async function waitingProposals(workspaceId: string) {
     `SELECT ap.payload_json AS payloadJson, ap.risk_class AS riskClass
      FROM action_proposals ap LEFT JOIN action_approvals aa ON aa.proposal_id = ap.id
      WHERE ap.workspace_id = ? AND ap.status = 'proposed' AND aa.proposal_id IS NULL
-     ORDER BY ap.created_at, ap.id LIMIT 20`,
+     ORDER BY ap.created_at, ap.id`,
   ).bind(workspaceId).all<{ payloadJson: string; riskClass: string }>();
   return rows.results.map((row) => {
     let title = "";

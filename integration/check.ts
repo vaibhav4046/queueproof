@@ -20,6 +20,11 @@ export function summary(file: string): string {
 export async function check(page: Page, screen: string): Promise<string[]> {
   const width = page.viewportSize()!.width;
   const name = `${screen} @${width}`;
+  // A colour that is still changing gives a wrong contrast, and only sometimes. Even a
+  // 0.01 ms transition keeps the old value until the next frame. Spinners never end.
+  await page.evaluate(() => Promise.all(document.getAnimations()
+    .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+    .map((animation) => animation.finished.catch(() => {}))));
   checked[width] = (checked[width] ?? 0) + 1;
   if (process.env.QP_SWEEP_SHOTS) {
     const file = name.replace(/[^\w@-]+/g, "_");

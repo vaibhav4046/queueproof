@@ -61,14 +61,14 @@ describe("the whole flow in a browser", () => {
   });
 
   it("signs the owner in", async () => {
-    await page.goto(`${stack.origin}/owner`);
+    await page.goto(`${stack.origin}/owner`, { waitUntil: "networkidle" });
     await page.getByLabel("Owner key").fill(stack.accessToken);
     await page.locator("button[type=submit]").click();
     await page.waitForURL("**/evidence");
   });
 
   it("shows the score history with a source and an as-of time for each number", async () => {
-    await page.goto(`${stack.origin}/queue`);
+    await page.goto(`${stack.origin}/queue`, { waitUntil: "networkidle" });
     const chart = page.getByRole("region", { name: "Priority score over queue builds" });
     await chart.waitFor();
     expect(await chart.getByText("Simulated data").isVisible()).toBe(true);
@@ -120,7 +120,7 @@ describe("the whole flow in a browser", () => {
   it("shows each HydraDB call while the answer is built", async () => {
     let release!: () => void;
     stack.fake.state.gate = new Promise<void>((resolve) => { release = resolve; });
-    await page.goto(`${stack.origin}/`);
+    await page.goto(`${stack.origin}/`, { waitUntil: "networkidle" });
     await page.getByLabel("Cross-source proof question").fill("Who will ship the AUTH-41 fix?");
     await page.getByRole("button", { name: "Quick: Quick checks direct facts" }).click();
     await page.getByRole("button", { name: "Ask QueueProof", exact: true }).click();
@@ -136,7 +136,7 @@ describe("the whole flow in a browser", () => {
   });
 
   it("connects Linear, then creates an approved issue from a task", async () => {
-    await page.goto(`${stack.origin}/approvals`);
+    await page.goto(`${stack.origin}/approvals`, { waitUntil: "networkidle" });
     await expectAccessible("approvals before connection");
     await page.getByRole("link", { name: "Connect Linear" }).click();
     await page.getByRole("link", { name: "Allow" }).click();
@@ -145,7 +145,7 @@ describe("the whole flow in a browser", () => {
     await screenshot("linear-connected");
     await expectAccessible("approvals with Linear connected");
 
-    await page.goto(`${stack.origin}/queue`);
+    await page.goto(`${stack.origin}/queue`, { waitUntil: "networkidle" });
     await page.locator("button.hero-packet").click();
     await page.getByRole("button", { name: "Send for review" }).click();
     await page.getByLabel("Linear team ID").fill("simulated-team");

@@ -43,13 +43,15 @@ if (shallowState !== "false") {
   );
 }
 
-function isKnownSyntheticFixture(family, match, path) {
+function isKnownSyntheticFixture(family, match, path, rest) {
   const normalizedPath = path?.replaceAll("\\", "/") ?? "";
   // One exact line that passes a variable on. It holds no key. Old commits keep the
-  // line and history is not rewritten. Any other value in this file still fails.
+  // line and history is not rewritten. Only a comma or a closing brace may follow on
+  // the line: `reference ?? "<real key>"` still fails.
   if (family === "QueueProof encryption key") {
     const name = ["QUEUEPROOF", "ENCRYPTION", "KEY"].join("_");
-    return normalizedPath === "integration/states.e2e.ts" && match === `${name}: owner.env.${name}`;
+    return normalizedPath === "integration/states.e2e.ts" && match === `${name}: owner.env.${name}`
+      && /^\s*(?:,|\};)?\s*$/.test(rest);
   }
   if (family !== "Turso token") return false;
   const isFixturePath = normalizedPath === ".env.example" || normalizedPath.startsWith("tests/");
@@ -66,7 +68,8 @@ function countCandidates(buffer, totals, suppressedTotals, path, diagnostics) {
   for (const [name, pattern] of families) {
     pattern.lastIndex = 0;
     for (const match of text.matchAll(pattern)) {
-      const suppressed = isKnownSyntheticFixture(name, match[0], path);
+      const rest = text.slice(match.index + match[0].length).split("\n", 1)[0];
+      const suppressed = isKnownSyntheticFixture(name, match[0], path, rest);
       if (diagnostics) {
         const value = match[0].replace(/^.*?[:=]\s*["']?/, "");
         diagnostics.push({

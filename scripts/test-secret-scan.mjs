@@ -58,7 +58,12 @@ try {
   assert.equal(JSON.parse(reference.stdout).worktree.suppressedSyntheticFixtures["QueueProof encryption key"], 1);
   writeFileSync(fixture, `const env = { ${keyName}: "${"Zm9v".repeat(11)}" };\n`);
   assert.equal(runScanner(sourceRepository).status, 1, "a literal key in the same file must fail");
+  writeFileSync(fixture, `const env = { ${keyName}: owner.env.${keyName} ?? "${"Zm9v".repeat(11)}" };\n`);
+  assert.equal(runScanner(sourceRepository).status, 1, "a literal key after the reference must fail");
+  writeFileSync(join(sourceRepository, "elsewhere.ts"), `const env = { ${keyName}: owner.env.${keyName} };\n`);
   rmSync(fixture);
+  assert.equal(runScanner(sourceRepository).status, 1, "the same line in another file must fail");
+  rmSync(join(sourceRepository, "elsewhere.ts"));
 
   git([
     "clone",

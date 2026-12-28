@@ -1405,14 +1405,18 @@ async function sourceGapsForRun(workspaceId: string, rankingRunId: string) {
   ).bind(workspaceId).all<{ runId: string; metadataJson: string }>();
   const runs = rows.results.map((row) => {
     const diagnostics = (JSON.parse(row.metadataJson) as {
-      diagnostics?: Array<{ ok?: boolean; records?: number; providers?: string[] }>;
+      diagnostics?: Array<{ ok?: boolean; records?: number; providers?: string[]; connectorIds?: string[] }>;
     }).diagnostics ?? [];
     const failed = new Set<string>();
-    const records = new Map<string, number>();
+    // By connector: one of two Slack connectors can go quiet while the other answers.
+    const records = new Map<string, { provider: string; count: number }>();
     for (const entry of diagnostics) {
-      for (const provider of entry.providers ?? []) {
-        if (entry.ok === false) failed.add(provider);
-        else if (typeof entry.records === "number") records.set(provider, (records.get(provider) ?? 0) + entry.records);
+      const provider = entry.providers?.[0];
+      if (!provider) continue;
+      if (entry.ok === false) failed.add(provider);
+      else if (typeof entry.records === "number") {
+        const key = entry.connectorIds?.[0] ?? provider;
+        records.set(key, { provider, count: (records.get(key)?.count ?? 0) + entry.records });
       }
     }
     return { runId: row.runId, failed, records };
@@ -1423,10 +1427,10 @@ async function sourceGapsForRun(workspaceId: string, rankingRunId: string) {
   const earlier = runs.slice(at + 1);
   return {
     unansweredSources: [...current.failed].sort(),
-    quietSources: [...current.records]
-      .filter(([provider, count]) => count === 0 && !current.failed.has(provider) &&
-        earlier.some((run) => (run.records.get(provider) ?? 0) > 0))
-      .map(([provider]) => provider)
+    quietSources: [...new Set([...current.records]
+      .filter(([key, now]) => now.count === 0 && !current.failed.has(now.provider) &&
+        earlier.some((run) => (run.records.get(key)?.count ?? 0) > 0))
+      .map(([, now]) => now.provider))]
       .sort(),
   };
 }

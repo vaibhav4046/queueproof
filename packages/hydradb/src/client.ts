@@ -117,10 +117,11 @@ export class HydraDbClient {
       }
       // A success status with a body that is not JSON is a gateway or proxy page. Treated
       // as success, it looks like "no records", and the tasks of the source disappear.
+      // Routes pass this status on, so it must not be the success status of the reply.
       if (unreadable) {
         return {
           ok: false,
-          status: response.status,
+          status: 502,
           data: null,
           requestId,
           latencyMs,

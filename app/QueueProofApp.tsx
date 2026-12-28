@@ -2444,6 +2444,15 @@ function AgentScreen({ workspace, setError, setNotice, readOnly, publicOrigin }:
     estimatedCostUnits: number;
     validation?: { status?: string };
   } | null>(null);
+  // /oauth/authorize sends a request that it cannot accept to this screen.
+  const [refused, setRefused] = useState("");
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      const code = new URLSearchParams(window.location.search).get("oauth") ?? "";
+      setRefused(/^[a-z_]{1,40}$/.test(code) ? code : "");
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
   const endpoint = `${publicOrigin}/mcp`;
   const demoEndpoint = `${publicOrigin}/mcp/demo`;
   const load = useCallback(() => {
@@ -2603,6 +2612,7 @@ function AgentScreen({ workspace, setError, setNotice, readOnly, publicOrigin }:
   }
 
   return <section className="screen agent-screen connect-ai-screen">
+    {refused && <div className="inline-warning" role="alert"><CircleAlert size={14} aria-hidden="true" /><span>QueueProof could not accept the request from the AI client ({refused}). Nothing was connected. Start the connection again from the client.</span></div>}
     <div className="screen-heading"><div><span className="eyebrow"><Bot size={13} /> {readOnly ? "Live public MCP demo" : "QueueProof in ChatGPT"}</span><h1>{readOnly ? <>Connect now.<br /><em>Ask with proof.</em></> : <>Add once.<br /><em>Ask from ChatGPT.</em></>}</h1><p>{readOnly ? "Connect any Streamable HTTP MCP client to the read-only demo. It searches the reviewer workspace's connected sources. These can hold real records and names." : "After publisher approval, ordinary users will add QueueProof, sign in to their workspace, and ask for evidence without creating an API project or pasting a connection key."}</p></div></div>
     <div className="integration-promise"><span><Bot size={17} /><strong>{readOnly ? "Copy demo URL" : "Add QueueProof"}</strong></span><ChevronRight size={14} /><span><UserRound size={17} /><strong>{readOnly ? "No authentication" : "Sign in once"}</strong></span><ChevronRight size={14} /><span><Search size={17} /><strong>Ask with receipts</strong></span></div>
 

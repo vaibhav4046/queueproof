@@ -120,6 +120,23 @@ describe("queue reliability", () => {
     expect(queue.quietSources).toEqual([]);
   });
 
+  it("warns when one of two connectors of a provider goes quiet", async () => {
+    const space = await simulatedWorkspace(fake);
+    await requireDb().prepare(
+      `INSERT INTO connectors (id, workspace_id, hydradb_connector_id, provider, name, database, state)
+       VALUES (?, ?, 'sim-slack-2', 'slack', 'second', 'work', 'data_verified')`,
+    ).bind(`${space.id}-slack-2`, space.id).run();
+    const reply = (sources: unknown[]) => new Response(JSON.stringify({ sources, chunks: [] }),
+      { status: 200, headers: { "Content-Type": "application/json" } });
+    fake.state.fault = (connectorId) => connectorId === "sim-slack-2" ? reply([{ id: "SL-2", title: "Second channel (simulated)" }]) : null;
+    await build(space, ALL);
+    fake.state.fault = (connectorId) => connectorId === "sim-slack-2" ? reply([]) : null;
+    await build(space, ALL);
+    fake.state.fault = null;
+    const queue = await listQueueForWorkspace(space.id) as { quietSources?: string[] };
+    expect(queue.quietSources).toEqual(["slack"]);
+  });
+
   it("does nothing that a record tells it to do", async () => {
     // A real task sentence. Alone it must become a task, or the measure means nothing.
     const task = "We will rotate the DEPOT-77 credentials today, a customer is blocked.";
