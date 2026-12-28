@@ -187,9 +187,9 @@ graph LR
 - **No real HydraDB or Linear account was used.** The Linear OAuth and GraphQL calls run against
   a fake. `pnpm check:linear` compares the queries, the issue fields and the OAuth addresses with
   the real Linear API without a login. No signed-in call was made.
-- The hosted app at <https://queueproof.vercel.app> was not deployed from this branch. It needs
-  sign-in, and it does not have these changes. The [earlier video](https://youtu.be/prKT-PC7NYw)
-  shows the older interface.
+- The hosted app at <https://queueproof.vercel.app> runs `cde3a78` (2026-12-28). It needs
+  sign-in. The signed-in screens were not tested there, and the model check is off there. The
+  [earlier video](https://youtu.be/prKT-PC7NYw) shows the older interface.
 - axe and these checks find only a part of accessibility faults. No screen reader was used.
 - The browser checks run in Google Chrome only.
 - The reporting copy for [the .NET API](reporting/README.md) is a manual full import.

@@ -210,16 +210,33 @@ up; Mistral and SambaNova asked for payment details, which were not given.
 `pnpm test:flow` with the two new screens: `SWEEP states: 99 at 320 px, 100 at 1280 px`,
 `SWEEP routes: 37 at 320 px, 37 at 1280 px`, `Tests 19 passed (19)`.
 
-### Deploy: not done
+### Deploy
 
-The owner approved it. The Vercel token on the machine, before and after a new one was asked
-for, got `team_unauthorized` and an empty project list, so no deploy was possible from here.
+The owner approved it. No Vercel token on the machine could see the project
+(`team_unauthorized`). The owner then approved a fast-forward of `main` from `cf2520a` to
+`cde3a78`, which the Vercel bot deploys. CI passed on `main`.
+
+```
+/api/health/live  "commitSha":"cde3a78d364c47d2dfe77ede94af696c831b7874", "commitRef":"main",
+                  "target":"production", "deploymentId":"dpl_Es7DPKDazvD5t69pLtUqK7nojfWQ"
+status codes of 17 routes: the same before and after
+LIVE 28 signed-out screens checked, 0 with a problem
+```
+
+The last line is axe and a sideways-scroll check at 1280 and 320 px on 14 public addresses,
+by a script that was not committed.
+
+`pnpm release:verify` stops at `/api/lab` with 401, because public access is off. That route
+also gave 401 before the deploy.
+
+To undo: in Vercel, promote deployment `dpl_2cQekKq3pZuYqwgeHVUqCeC7gB2e` (`cf2520a`).
 
 ## Not proven
 
 - A connection to the real HydraDB.
 - An export from a hosted libSQL database into the reporting service.
-- A deployment of this branch. Nothing was deployed.
+- A signed-in request on the deployed site, including the first creation of the three new
+  database tables there. They were created in tests on SQLite and on a libSQL server.
 - `pnpm test:e2e` (the older check of a public hosted copy) was not run.
 - A screen reader, a browser other than Chrome, or a real phone.
 - A signed-in request to Linear.
