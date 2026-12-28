@@ -2657,7 +2657,7 @@ function AgentScreen({ workspace, setError, setNotice, readOnly, publicOrigin }:
             </a>
             <details className="preview-install">
               <summary>Test QueueProof before directory approval</summary>
-              <p><strong>Public demo.</strong> Add this as a custom MCP server with no authentication. It works only when the operator turns public access on. It searches the sources connected to the reviewer workspace, which can hold real records and names. It uses synthetic Helios data only when no source is connected. It is read-only and rate-limited.</p>
+              <p><strong>Public demo.</strong> Add this as a custom MCP server with no authentication. It works only when the operator turns public access on. It searches the sources connected to the reviewer workspace, which can hold real records and names. With no connected source it returns an error. It is read-only and rate-limited.</p>
               <div><code>{demoEndpoint}</code><button type="button" onClick={() => void copyMcpEndpoint(demoEndpoint, "public demo")}><Clipboard size={13} /> Copy URL</button></div>
               <p className="preview-private"><strong>Personal workspace.</strong> Use the OAuth endpoint after private account authorization is enabled.</p>
               <div><code>{endpoint}</code><button type="button" onClick={() => void copyMcpEndpoint()}><Clipboard size={13} /> Copy URL</button></div>
@@ -2681,7 +2681,7 @@ function AgentScreen({ workspace, setError, setNotice, readOnly, publicOrigin }:
     <details className="advanced-connect">
       <summary><Terminal size={16} /><span><strong>Developer setup for other MCP clients</strong><small>Codex, Claude Code, Kilo Code, and generic Streamable HTTP</small></span><ChevronRight size={15} /></summary>
       <div className="advanced-connect-body">
-        {readOnly && <div className="inline-warning"><CircleCheck size={14} />The public demo needs no connection key. It searches the sources connected to the reviewer workspace, or synthetic Helios data when none is connected. It cannot write.</div>}
+        {readOnly && <div className="inline-warning"><CircleCheck size={14} />The public endpoint needs no connection key. It searches only the sources connected to the reviewer workspace. It cannot write.</div>}
         <div className="client-tabs" aria-label="Developer MCP client">
           {[['codex', 'Codex'], ['claude', 'Claude Code'], ['kilo', 'Kilo Code'], ['generic', 'Generic MCP']].map(([value, label]) => <button type="button" aria-pressed={clientType === value} className={clientType === value ? "active" : ""} key={value} onClick={() => setClientType(value)}>{label}</button>)}
         </div>
@@ -3089,8 +3089,8 @@ function LabScreen({ setError }: { setError: (value: string) => void }) {
         <div className="pdf-proof-footer"><span><CircleCheck size={13} /> Position checks: {pdf.canaries?.beginning && pdf.canaries?.middle && pdf.canaries?.end ? "beginning · middle · end passed" : "incomplete"}</span><span>{pdfCrossSourceRelevanceMet ? <CircleCheck size={13} /> : <CircleAlert size={13} />} Cross-source: {pdfCrossSourceRelevanceMet ? "PASS" : "REVIEW"} · {typeof pdf.crossSource?.relevancePrecision === "number" ? `${Math.round(pdf.crossSource.relevancePrecision * 100)}% relevant` : "relevance not recorded"} · {typeof pdf.crossSource?.irrelevantClaimRate === "number" ? `${Math.round(pdf.crossSource.irrelevantClaimRate * 100)}% irrelevant` : "rate not recorded"}</span><code>SHA-256 {pdf.document.sha256?.slice(0, 16) ?? "not recorded"}…</code><code>pnpm benchmark:pdf -- --url https://queueproof.vercel.app</code></div>
       </section>}
 
-      <section className="judge-lens" aria-label="Hackathon judging evidence">
-        <div className="judge-lens-heading"><div><span className="eyebrow"><ShieldCheck size={13} /> Judge lens</span><h2>Every scoring claim has a receipt.</h2></div><span className={benchmarkGatesMet ? "readiness-seal ready" : "readiness-seal"}>{benchmarkGatesMet ? <CircleCheck size={15} /> : <Activity size={15} />} {benchmarkGatesMet ? "BENCHMARK GATES MET" : "EVIDENCE BUILDING"}</span></div>
+      <section className="judge-lens" aria-label="Benchmark evidence">
+        <div className="judge-lens-heading"><div><span className="eyebrow"><ShieldCheck size={13} /> Run evidence</span><h2>Each number comes from a stored run.</h2></div><span className={benchmarkGatesMet ? "readiness-seal ready" : "readiness-seal"}>{benchmarkGatesMet ? <CircleCheck size={15} /> : <Activity size={15} />} {benchmarkGatesMet ? "BENCHMARK GATES MET" : "EVIDENCE BUILDING"}</span></div>
         <div className="judge-proof-grid">
           <article><small>01 · FACTS + RELEVANCE</small><strong>{typeof live?.quality?.requiredFactRecall === "number" ? `${Math.round(live.quality.requiredFactRecall * 100)}%` : graded ? `${passed}/${graded}` : "—"}</strong><p>{typeof live?.quality?.unsupportedClaimRate === "number" ? `${Math.round((live.quality.citationCompleteness ?? 0) * 100)}% cited · ${Math.round((live.quality.relevancePrecision ?? 0) * 100)}% relevant · ${Math.round(live.quality.unsupportedClaimRate * 100)}% unsupported` : "Required facts are stored beside observed production answers; this is not universal correctness."}</p></article>
           <article><small>02 · CROSS-SOURCE</small><strong>{live?.connectors?.length ?? "—"}</strong><p>Distinct providers appear in the replayable benchmark receipt.</p></article>

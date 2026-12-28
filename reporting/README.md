@@ -33,8 +33,8 @@ docker build -t qp-reporting reporting
 #   ConnectionStrings__Reporting=Server=host.docker.internal,14333;Database=qp_reporting;User Id=sa;Password=...;TrustServerCertificate=True
 #   REPORTING_API_KEY=<24 or more random characters>
 
-# `pnpm demo:simulated` writes .data/simulated-3100.db
-docker run --rm --env-file reporting.env -v "$PWD/.data:/data:ro" qp-reporting import /data/simulated-3100.db
+# `pnpm local` writes .data/queueproof.db
+docker run --rm --env-file reporting.env -v "$PWD/.data:/data:ro" qp-reporting import /data/queueproof.db
 docker run -d --name qp-reporting --memory 256m --env-file reporting.env -p 127.0.0.1:3170:8080 qp-reporting
 
 curl -H "X-Api-Key: $REPORTING_API_KEY" "http://127.0.0.1:3170/reports/queue-builds?workspaceId=<id>"

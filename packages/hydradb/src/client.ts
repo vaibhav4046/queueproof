@@ -18,6 +18,7 @@ export type HydraResponse<T> = {
 };
 
 const DEFAULT_BASE_URL = "https://api.hydradb.com";
+const RETRY_WAITS_MS = [400, 1_200];
 
 // Human replacements for upstream error codes whose stock message is API-speak
 // ("Use GET /databases to list active databases") that means nothing in a UI banner.
@@ -66,7 +67,22 @@ export class HydraDbClient {
     this.timeoutMs = config.timeoutMs ?? 20_000;
   }
 
+  /**
+   * HydraDB asks for a retry on 429, 500 and 503 only, with a wait. Reads are retried.
+   * A write is not: a second ingest or create could make a second copy.
+   */
   async request<T>(path: string, init: RequestInit = {}): Promise<HydraResponse<T>> {
+    const read = (init.method ?? "GET") === "GET" || path === "/query";
+    for (let attempt = 0; ; attempt += 1) {
+      const response = await this.send<T>(path, init);
+      if (!read || attempt === RETRY_WAITS_MS.length || ![429, 500, 503].includes(response.status) || init.signal?.aborted) {
+        return response;
+      }
+      await new Promise((done) => setTimeout(done, RETRY_WAITS_MS[attempt]));
+    }
+  }
+
+  private async send<T>(path: string, init: RequestInit): Promise<HydraResponse<T>> {
     const url = new URL(path, this.baseUrl);
     if (url.origin !== this.baseUrl.origin) throw new Error("HydraDB request origin changed unexpectedly.");
     const started = Date.now();

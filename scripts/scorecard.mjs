@@ -5,7 +5,7 @@
 // fails, the row says FAILED, not a number. A number that it cannot find is NOT FOUND.
 // In both cases the script exits with 1.
 import { spawnSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
 const vitest = (...args) => ["node_modules/vitest/vitest.mjs", "run", ...args];
 const unit = (file) => vitest("--config", "vitest.config.ts", file, "--disableConsoleIntercept", "--reporter=default");
@@ -52,9 +52,12 @@ score(rag, "New questions: refuses what it cannot answer", /held-out correct abs
 
 // The router benchmark rewrites committed report files. Put them back.
 const reports = ["BENCHMARK_REPORT.md", "evals/results/results.json", "evals/results/results.csv"];
-const saved = reports.map((file) => [file, readFileSync(file)]);
+const saved = reports.map((file) => [file, existsSync(file) ? readFileSync(file) : null]);
 const router = run(["--experimental-strip-types", "scripts/run-evals.mjs", "--fixture"]);
-for (const [file, content] of saved) writeFileSync(file, content);
+for (const [file, content] of saved) {
+  if (content) writeFileSync(file, content);
+  else rmSync(file, { force: true });
+}
 score(router, "Router picks the expected mode", /router mode accuracy\s+(\d+\/\d+)/, (m) => `${m[1]} (fixed cases)`, "pnpm benchmark:router");
 
 if (process.argv.includes("--ui")) {

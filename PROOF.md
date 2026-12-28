@@ -3,6 +3,65 @@
 All data and providers are **simulated**. Each number below was printed by the command next to
 it.
 
+## Fifth pass, 2026-12-28: `main` merged, sign-in message
+
+Commit `892c065`, Linux, after the merge of `main` (`7a8afad`):
+
+```text
+pnpm test          Test Files 90 passed | 1 skipped (91); Tests 751 passed | 1 skipped (752)
+pnpm test:flow     Tests 19 passed (19)
+                   SWEEP states: 100 at 320 px, 101 at 1280 px screen states checked
+                   SWEEP routes: 37 at 320 px, 37 at 1280 px screen states checked
+pnpm typecheck, lint, build: exit 0
+```
+
+`tests/sign-in-errors.test.ts` was run before the fix and its 6 cases failed. GitHub Actions
+passed on `892c065`. **Not run again:** the clean-clone run below was made at `f72157a`,
+before the merge.
+
+## Fourth pass, 2026-12-28: real data, and no made-up records in the product
+
+`pnpm demo:simulated` and its pictures were removed. Sections below that name them describe
+earlier commits.
+
+`pnpm eval:real`, with `QUEUEPROOF_JUDGE_*` set to `gemini-3.5-flash-lite`:
+
+```text
+REAL data: 1204 paragraphs, 152399 words, 11873 questions, 5945 without an answer
+REAL search, BM25 (words): right paragraph first 79.4%, in the top 5 93.0% (500 questions)
+REAL answers, no model: the true answer is in the reply 118/150
+REAL answers, no model: answerable but refused 5/150
+REAL answers, no model: unanswerable and refused 7/150
+REAL answers, with the model check (gemini-3.5-flash-lite): the true answer is in the reply 107/150
+REAL answers, with the model check (gemini-3.5-flash-lite): answerable but refused 31/150
+REAL answers, with the model check (gemini-3.5-flash-lite): unanswerable and refused 122/150
+REAL model calls: 288, 0 unanswered
+```
+
+The search in this run is local BM25, not HydraDB.
+
+**Not measured:** the same run with `QUEUEPROOF_EMBEDDINGS_*` set stopped at the provider's free
+limit (`EmbedContentRequestsPerDayPerProjectPerModel-FreeTier 1000`).
+
+Gates on commit `f72157a`, Linux:
+
+```text
+pnpm test               Test Files 88 passed | 1 skipped (89); Tests 742 passed | 1 skipped (743)
+pnpm test:integration   Tests 17 passed (17)
+pnpm test:flow          Tests 19 passed (19)
+                        SWEEP states: 99 at 320 px, 100 at 1280 px screen states checked
+                        SWEEP routes: 37 at 320 px, 37 at 1280 px screen states checked
+pnpm typecheck, lint, scan:secrets, eval:rag, benchmark:router, deploy:check: exit 0
+```
+
+Clean clone of `gap-proof-2` at `f72157a`: `pnpm install --frozen-lockfile`, then `pnpm local`
+built the app and served it. A browser script then did the first three steps of
+[DEMO.md](DEMO.md): sign in and create the workspace, open `/queue`, open `/evidence`.
+`pnpm eval:real` in the clone printed the same five "no model" and search lines as above.
+
+**Not run:** `pnpm hydradb:check` with a real key. No HydraDB key or database was available.
+Without a key it stops with a message that says which two values to set.
+
 ## Current run: Linux cloud container, 2026-12-28
 
 Machine: Linux, 4 cores, 15 GB, Node.js 22.24.0, pnpm 10.33.0, Google Chrome for Testing 159.

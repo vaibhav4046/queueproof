@@ -938,11 +938,11 @@ describe("QueueProof MCP", () => {
     expect(app).toContain("Run live proof");
     expect(app).toContain("relative cost unit");
     expect(app).toContain('{ type: "http", url: targetEndpoint, timeout: 60000 }');
-    expect(app).toContain("which can hold real records and names. It uses synthetic Helios data only when no source is connected.");
+    expect(app).toContain("which can hold real records and names. With no connected source it returns an error.");
     expect(app).not.toContain("no personal data");
   });
 
-  it("keeps the public MCP demo answering from the bundled corpus when no reviewer workspace is provisioned", async () => {
+  it("answers with no invented record when no reviewer workspace is provisioned", async () => {
     vi.stubEnv("QUEUEPROOF_PUBLIC_ACCESS", "true");
     vi.stubEnv("QUEUEPROOF_PUBLIC_WORKSPACE_ID", createId("ws_missing_public_mcp"));
     const { POST } = await import("../app/mcp/demo/route");
@@ -965,19 +965,13 @@ describe("QueueProof MCP", () => {
         },
       }),
     }));
-    // A missing reviewer workspace is a configuration gap, not an outage. The
-    // fallback tenant id matches no rows, so the surface finds no verified
-    // connectors and answers from the bundled Helios corpus instead of 503ing.
+    // A missing reviewer workspace is a configuration gap, not an outage. The call
+    // answers with the gap, not with a 503 and not with invented records.
     expect(response.status).toBe(200);
-    const rpc = parseMcpResponse(await response.text());
-    const result = rpc.result?.structuredContent as {
-      answer: string;
-      citations: unknown[];
-      validation: { status: string };
-    };
-    expect(result.validation.status).toBe("grounded");
-    expect(result.citations.length).toBeGreaterThan(0);
-    expect(result.answer).toContain("Yuki Tanaka");
+    const body = await response.text();
+    expect(parseMcpResponse(body).result).toMatchObject({ isError: true });
+    expect(body).toContain("No source is connected to this workspace yet");
+    expect(body).not.toMatch(/Atlas|Helios|Yuki Tanaka/);
   });
 
   it("chains a ranked next action to its workspace-owned execution packet", async () => {

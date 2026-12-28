@@ -9,7 +9,7 @@ import { createWorkspaceMcpHandler } from "../packages/mcp/src/server";
 import { applyAnswerJudge, judgeConfig } from "../lib/server/answer-judge";
 
 type Case = { q: string; facts: string[] };
-const handler = createWorkspaceMcpHandler("workspace:judge-eval", ["queueproof:read"], "none");
+const handler = createWorkspaceMcpHandler("workspace:judge-eval", ["queueproof:read"], "none", { fixtureCorpus: true });
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 async function search(query: string) {

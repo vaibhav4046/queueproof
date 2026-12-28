@@ -1,7 +1,7 @@
 /**
  * One end-to-end test of the whole flow in a real browser, with an axe check on each
  * screen. Needs `pnpm build` and Google Chrome. Providers and data are SIMULATED.
- * Set QP_SCREENSHOTS=1 to write the README images to docs/assets.
+ * Set QP_SCREENSHOTS=1 to keep pictures of the run in .data/screens.
  */
 import AxeBuilder from "@axe-core/playwright";
 import { chromium, type Browser, type Page } from "playwright-core";
@@ -25,7 +25,7 @@ async function expectAccessible(screen: string) {
 }
 
 const screenshot = async (name: string) => {
-  if (process.env.QP_SCREENSHOTS) await page.screenshot({ path: `docs/assets/${name}.png`, animations: "disabled" });
+  if (process.env.QP_SCREENSHOTS) await page.screenshot({ path: `.data/screens/${name}.png`, animations: "disabled" });
 };
 
 describe("the whole flow in a browser", () => {

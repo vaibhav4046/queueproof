@@ -158,6 +158,56 @@ of those 9 answers did not hold the fact anyway. One number was not enough to de
 (b) A helper says "I will not repeat that" nine times. Eight of those were wrong sentences, so you
 lost only one good one.
 
+## Measuring on real data
+
+**Like you are 5.** To see if a helper is good, do not only ask it about your own toys. You know
+those answers, and you chose the toys. Give it a big book that someone else wrote, and questions
+that someone else asked. Some questions have no answer in the book. A good helper says "I do not
+know" to those.
+
+**As an engineer.** `pnpm eval:real` uses SQuAD 2.0: human-written questions over Wikipedia,
+half of them unanswerable on purpose. Two things are measured apart, because they fail apart:
+
+- **Retrieval**: did the search bring the right paragraph? (recall@1, recall@5)
+- **Answering**: given what the search brought, is the true answer in the reply, and does the
+  system refuse when there is no answer?
+
+A system can find the right paragraph 93 times in 100 and still be bad, because it also
+"answers" questions that have no answer. Without the model check it refused 7 of 150. With the
+check it refused 122 of 150, and also 31 of 150 that it should have answered. That trade between
+"never bluff" and "never stay silent" is the main thing to tune in any such system.
+
+### BM25: search by words
+
+**Like you are 5.** You look for a page about a "purple giraffe". "The" is on every page, so it
+does not help. "Giraffe" is on two pages, so those are good pages. A very long page has many
+words by luck, so it counts a little less.
+
+**As an engineer.** Okapi BM25 scores a document by rare-word weight (IDF), times a term count
+that saturates (`k1`), corrected for document length (`b`). It needs no model and no GPU.
+Code: `evals/real/retrieval.ts`.
+
+### Embeddings and hybrid search
+
+**Like you are 5.** Word search does not know that "car" and "automobile" are the same thing.
+Meaning search does. But meaning search can miss an exact name, such as "AUTH-41". So you ask
+both, and you trust the pages that both of them like.
+
+**As an engineer.** An embedding model maps text to a vector, and near vectors mean near
+meaning. Reciprocal rank fusion adds `1 / (60 + rank)` over both lists, so that it needs no
+score calibration between them. The code is there and tested with small vectors. It was **not
+measured on the real data**: the free plan allows 1,000 texts for each day. In the product,
+HydraDB does the search.
+
+### Trying again
+
+**Like you are 5.** You knock, and someone says "one moment". You wait and knock again. But you
+do not post the same letter twice, or your friend gets two.
+
+**As an engineer.** The HydraDB client retries 429, 500 and 503, with a wait, and only for
+reads. A repeated ingest or create could make a duplicate. Code: `packages/hydradb/src/client.ts`.
+
+
 ---
 
 # Learn: the proof-fix branch
@@ -239,3 +289,14 @@ same Node process. k6 has better thresholds and scenarios, but it is a separate 
 Add `--max-p95 <ms>` to `scripts/load-test.mjs`: after the table, set `process.exitCode = 1` when
 any path is slower than the limit, and print which one. Run it once with a limit of 1 ms to see
 it fail. Then you can say what your limit is and why.
+
+## The sign-in message that blamed the wrong person
+
+**Like you are five.** You post a letter and the post office is shut. A silly helper says "you
+wrote the address wrong". A good helper says "the post office is shut, try later".
+
+**As an engineer.** Every failure of `signInWithOtp` showed the same advice about the address.
+`@supabase/auth-js` marks a network failure or a gateway error as `AuthRetryableFetchError`, so
+the two cases can be told apart. `emailLinkErrorMessage` gives address advice only when the
+service answered and refused. A thrown error also used to leave the button spinning, and now
+ends in the same message. The test was written first and failed.

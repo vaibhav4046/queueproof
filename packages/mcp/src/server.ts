@@ -193,6 +193,8 @@ export function buildQueueProofServer(
   workspaceId: string,
   scopes: string[] = ["queueproof:read", "queueproof:propose", "queueproof:sync"],
   authentication: "oauth" | "none" = "oauth",
+  /** Only tests and measurements set this. The product answers from connected sources. */
+  options: { fixtureCorpus?: boolean } = {},
 ) {
   const demoSurface = authentication === "none";
   const readSecurity: readonly ToolSecurityScheme[] = authentication === "none"
@@ -463,7 +465,10 @@ export function buildQueueProofServer(
     // the public actor. A private tenant has no such row, so it can never resolve here.
     if (demoSurface) {
       const verified = await publicWorkspaceConnectors();
-      return verified.length ? { kind: "connectors" as const, connectors: verified } : { kind: "demo" as const };
+      if (verified.length) return { kind: "connectors" as const, connectors: verified };
+      if (options.fixtureCorpus) return { kind: "demo" as const };
+      // Never answer a person from invented records.
+      throw new Error("No source is connected to this workspace yet, so there is nothing to search.");
     }
 
     if (sourceIds.length) {
@@ -1360,8 +1365,9 @@ export function createWorkspaceMcpHandler(
   workspaceId: string,
   scopes?: string[],
   authentication: "oauth" | "none" = "oauth",
+  options: { fixtureCorpus?: boolean } = {},
 ) {
-  return createMcpHandler(() => buildQueueProofServer(workspaceId, scopes, authentication), {
+  return createMcpHandler(() => buildQueueProofServer(workspaceId, scopes, authentication, options), {
     legacy: "stateless",
     responseMode: "auto",
   });
