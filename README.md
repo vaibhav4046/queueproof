@@ -2,16 +2,15 @@
 
 **Know what needs attention, with the evidence attached.**
 
-[![CI](https://github.com/vaibhav4046/queueproof/actions/workflows/ci.yml/badge.svg?branch=gap-proof-2)](https://github.com/vaibhav4046/queueproof/actions/workflows/ci.yml)
-
-> 🏆 **Winner - HydraDB x Connectors Hackathon.**
+[![CI](https://github.com/vaibhav4046/queueproof/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vaibhav4046/queueproof/actions/workflows/ci.yml)
 
 ## The problem
 
 A team's answer to "what do I do first today, and why?" is spread across chat, issue tracker,
 code host, mail and documents. Those sources disagree. A list is only usable if each line opens
 to the record it came from, if it does not change without cause, and if it says when something
-is missing.
+is missing. The user in mind is a person in a small software team who has to choose the next
+task. No outside user has tried it.
 
 QueueProof connects those sources through [HydraDB](https://hydradb.com), which stores and
 searches them. Fixed rules rank the work, each task and each answer shows its proof, and
@@ -167,8 +166,9 @@ graph LR
   if it had records in one of the last 20 builds.
 - The filter for records that give orders is a keyword list. Rewording passes it. The
   protection is that a person approves each change.
-- The hosted app at <https://queueproof.vercel.app> runs `cde3a78` (2026-12-28), which is older
-  than this branch. The signed-in screens were not tested there.
+- The hosted app at <https://queueproof.vercel.app> is built from `main`, which does not have the
+  latest work of this branch. `/api/health/live` shows the commit that it runs. It needs sign-in,
+  and the signed-in screens were not tested there. Public access is off.
 - axe and these checks find only a part of accessibility faults. No screen reader was used. The
   browser checks run in Google Chrome only.
 - A mark has two states: open and done. There is no snooze.
@@ -198,6 +198,7 @@ pnpm eval:carryover       # the done-mark cases
 pnpm eval:reliability     # record order, source faults, records that give orders
 pnpm test:integration     # API over HTTP on the built app
 pnpm test:flow            # browser flow, every screen state at 1280 and 320 px; needs Chrome
+pnpm loadtest             # load test of a LOCAL server; see "Load test" below
 pnpm check:linear         # our Linear requests against the real API, without a login
 pnpm screenshots          # take the pictures again
 ```
@@ -206,7 +207,7 @@ The tests and `eval:rag`, `eval:carryover` and `eval:reliability` use made-up re
 for the tests. Their scores show how the rules behave, not accuracy on real data.
 [PROOF.md](PROOF.md) has the output.
 
-## Connect an AI agent (MCP)
+## ## Connect an AI agent (MCP)
 
 Sign in as the owner, open **ChatGPT**, and make a key under "Developer setup". Keys are bound
 to one workspace and can be revoked. There is no MCP tool that executes a change. See
