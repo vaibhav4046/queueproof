@@ -2,30 +2,93 @@
 
 **Know what needs attention, with the evidence attached.**
 
-[![CI](https://github.com/vaibhav4046/queueproof/actions/workflows/ci.yml/badge.svg)](https://github.com/vaibhav4046/queueproof/actions/workflows/ci.yml)
+[![CI](https://github.com/vaibhav4046/queueproof/actions/workflows/ci.yml/badge.svg?branch=gap-proof-2)](https://github.com/vaibhav4046/queueproof/actions/workflows/ci.yml)
 
 > 🏆 **Winner - HydraDB x Connectors Hackathon.**
 
-QueueProof retrieves work evidence through HydraDB, answers cross-source questions with
-claim-level citations, compiles a deterministic priority queue, and keeps external writes
-behind an approval boundary. Missing evidence and source contradictions stay visible instead
-of being smoothed over by the model.
+## The problem
 
-- **60-second demo: <https://youtu.be/prKT-PC7NYw>**
-- Product: <https://queueproof.vercel.app> (needs sign-in; public access is off)
-- Source: <https://github.com/vaibhav4046/queueproof>
-- Method: <https://queueproof.vercel.app/method>
-- Earlier results, to be measured again: <https://queueproof.vercel.app/benchmarks>
-- MCP session receipts: [docs/MCP_SESSION.md](docs/MCP_SESSION.md)
-- Candidate and release receipt: [RELEASE_EVIDENCE.md](RELEASE_EVIDENCE.md)
-- 60-second walkthrough script: [docs/DEMO_SCRIPT_60S.md](docs/DEMO_SCRIPT_60S.md)
-- Submission copy: [docs/SUBMISSION_COPY.md](docs/SUBMISSION_COPY.md)
+A team's answer to "what do I do first today, and why?" is spread across chat, issue tracker,
+code host and mail. Those sources disagree. A list is only usable if each line opens to the
+record it came from, if it does not change without cause, and if it says when something is
+missing.
 
-## The hard problem: a done mark that never hides new work
+QueueProof reads that evidence through HydraDB, ranks the work with fixed rules, and shows the
+proof next to each task. It writes to another system only after a person approves the exact
+change.
 
-A queue build makes new task rows each time. So a person's "done" mark cannot stay on the row
-id. It must stay on the evidence that the person saw. It must survive a rebuild, and it must
-never hide new evidence. Two sessions must not overwrite each other.
+![The Today screen: the first task, its score and the list after it (simulated data)](docs/assets/today.png)
+
+## Run it with one command
+
+All records and both providers (HydraDB and Linear) are **simulated**. No account or key is
+needed. You need Node.js 22.13 or newer, pnpm 10.33 and Google Chrome.
+
+```bash
+git clone -b gap-proof-2 https://github.com/vaibhav4046/queueproof && cd queueproof && corepack enable && pnpm install --frozen-lockfile && pnpm demo:simulated
+```
+
+The first run builds the app. Then it prints an address and a key for that run only, and serves
+until Ctrl+C. [DEMO.md](DEMO.md) is a 2-minute script.
+
+## A day with it
+
+| You want to know | What you get |
+| --- | --- |
+| What do I do first? | The **Today** screen: open tasks, a score from 0 to 100, owner, deadline, proof. |
+| Why that one? | The score parts, for example "affects a customer +25, missing owner -6". |
+| What changed since yesterday? | The **daily brief**: new, up, down, gone, and "open again because of new evidence". |
+| What is not known? | Tasks with no owner or deadline, and each source that did not answer. |
+| I finished it. | **Mark done.** The mark stays through rebuilds, and leaves when new evidence arrives. |
+| Ask a question | A cited answer, with each call to HydraDB shown while it runs. |
+| Send it to the tracker | A Linear issue draft. Nothing is sent before you approve it. |
+| Use it from an AI agent | MCP tools, among them `queueproof_daily_brief`. |
+
+The daily brief is also a Markdown file and a CLI command. It uses no AI model, so the same
+stored data gives the same text.
+
+| Daily brief | On a phone |
+| --- | --- |
+| ![The daily brief: what to do first and why, with quotes from the sources](docs/assets/daily-brief.png) | ![The Today screen at phone width](docs/assets/phone.png) |
+
+![A cited answer (simulated data)](docs/assets/answer.png)
+
+![Priority score over queue builds, with the source and time of each number (simulated data)](docs/assets/queue-history.png)
+
+## Scores
+
+`pnpm scorecard` prints this table. All records are **simulated** and the cases are my own, so
+the scores show how the rules behave. They do not show accuracy on real data.
+
+| Measure | Score | Command |
+| --- | --- | --- |
+| Done mark kept or reopened correctly | 11/12 cases, 0 hid new evidence | `pnpm eval:carryover` |
+| Same queue for any record order | 30 builds gave 1 distinct queue | `pnpm eval:reliability` |
+| Source faults that are visible or harmless | 9/10, 1 silent | `pnpm eval:reliability` |
+| Records with orders removed by the filter | 4/6 (weak) | `pnpm eval:reliability` |
+| Actions that those records caused | 0 | `pnpm eval:reliability` |
+| Search: recall@5 on 30 questions | 0.972 | `pnpm eval:rag` |
+| Search: answers with all facts | 26/30 | `pnpm eval:rag` |
+| Search: cited sources that are correct | 0.460 (weak) | `pnpm eval:rag` |
+| Search: refuses what it cannot answer | **2/12 (bad)** | `pnpm eval:rag` |
+| Router picks the expected mode | 42/42 (fixed cases) | `pnpm benchmark:router` |
+
+`pnpm scorecard --ui` builds the app and adds three browser checks:
+
+| Check | Result |
+| --- | --- |
+| Screen states at 1280 and 320 px with no axe, reflow, small-text or cut-off-text fault | SCREENS |
+| Keyboard focus stops that can be seen and are not covered | STOPS |
+| Buttons and links that stay readable under the pointer | CONTROLS |
+
+`pnpm test:integration` sends 25 parallel writes to one task: 1 is accepted and 24 get 409.
+
+## Two hard problems
+
+### 1. A done mark that never hides new work
+
+A queue build makes new task rows each time. So a "done" mark cannot stay on the row id. It
+must stay on the evidence that the person saw, and two sessions must not overwrite each other.
 
 ```mermaid
 graph LR
@@ -40,95 +103,75 @@ graph LR
   S -- "0 rows: 409" --> RB["Screen rolls back"]
 ```
 
-![Priority score over queue builds, with the source and time of each number (simulated data)](docs/assets/queue-history.png)
-
-### Try it with one command
-
-All data and both providers (HydraDB and Linear) are **simulated**. No account or key is needed.
-
-```bash
-pnpm install --frozen-lockfile && pnpm demo:simulated
-```
-
-The command builds the app on the first run, prints an address and a one-run owner key, and
-serves until Ctrl+C. See [DEMO.md](DEMO.md) for a 2-minute script.
-
-### Measured
-
-`pnpm eval:carryover` runs the real queue compiler twice for each of 12 simulated cases.
-
 | How a mark is carried | Correct | Hid new evidence | Reopened without cause |
 | --- | --- | --- | --- |
-| Task row id (the old state: no carry) | 5/12 | 0 | 7 |
+| Task row id (no carry) | 5/12 | 0 | 7 |
 | Same title | 8/12 | **3** | 1 |
 | Evidence fingerprint (this design) | **11/12** | **0** | 1 |
 
-The same command holds 25 writes until all of them pass the version check in code. The
-database accepts 1. `pnpm test:integration` sends 25 parallel HTTP writes: 1 gets 200 and 24
-get 409.
-
 The one wrong case: retrieval returns a different part of the same record, and the task opens
-again. The design prefers that error. A false reopen costs one click. A hidden task loses work.
+again. A false reopen costs one click. A hidden task loses work.
 
-The 12 cases are mine and the records are simulated. They show the behaviour of the rule. They
-do not show how often each case occurs in real data.
+### 2. A source that fails must not look like "no work"
 
-### Also in this branch
+`pnpm eval:reliability` first showed two silent faults: a source that failed lost its tasks with
+no message, and a gateway page with status 200 counted as "no records".
 
-| What | Where to see it | Proof |
-| --- | --- | --- |
-| Priority score chart. Each number has a source and an "as of" time. | `/queue` | `pnpm test:flow` |
-| Optimistic done mark with rollback | `/queue` | `pnpm test:flow` |
-| Each HydraDB call shown while it runs (NDJSON stream) | `/` | `pnpm test:integration` |
-| Linear OAuth 2.0 with PKCE, one connection per workspace | `/approvals` | `pnpm test:integration` (fake Linear) |
-| .NET 8 reporting API on SQL Server 2022 | [reporting/](reporting/README.md) | `dotnet test` |
-| Example customer case: spec, rollout, runbook | [docs/CUSTOMER_CASE.md](docs/CUSTOMER_CASE.md) | — |
+```mermaid
+graph LR
+  Q["Build: one query for each source"] --> R{"Reply"}
+  R -- "records" --> T["Tasks"]
+  R -- "error, or not JSON" --> N["Source named on screen and in the brief"]
+  R -- "all sources fail" --> K["Refuse the build, keep the last queue"]
+  R -- "valid but empty" --> S["Silent: looks like no work"]
+```
 
-The chart shows priority scores, not prices. QueueProof holds work evidence. It has no price data.
+## Design decisions
 
-### Limits of these additions
-
-- **The real Linear connection is not tested.** The OAuth and GraphQL calls run against a fake
-  that follows Linear's published documentation. The owner must register a Linear app. See
-  [the steps](DEMO.md#connect-a-real-linear-account).
-- The demo sets the build times to past days, so that the chart has a time axis. The data is
-  labelled simulated.
-- The history uses the last 20 builds and shows 5 tasks. It is not shown in the public sandbox.
-- A mark has two states: open and done. There is no snooze.
-- The reporting copy is a manual full import from a SQLite file.
-- The browser test uses Google Chrome on a desktop viewport. axe finds only a part of the
-  accessibility faults. I did not test with a screen reader.
-
-### Design decisions
-
-- **Fingerprint the record text, not the extracted task sentence.** A new sentence such as "the
-  fix regressed" can leave the task sentence as it was. The fingerprint includes status,
-  deadline and assignee, because they change the meaning and not the text.
+- **Fixed rules rank the work, not a model.** A score can be replayed and explained. The cost: a
+  rule misses wording that a model would understand.
+- **The brief is a pure function of stored data.** It can be tested for exact text, and it
+  cannot add a fact.
+- **Source text is untrusted.** The brief escapes Markdown, so a message cannot put an image or
+  a link into the file. No record can approve or send anything.
+- **Show the gap, do not block the build.** One broken source must not freeze the queue.
+- **Fingerprint the record text, not the extracted sentence.** A new sentence such as "the fix
+  regressed" can leave the task sentence as it was.
 - **Compare and write in one SQL statement.** A check in code followed by a write lets two
   requests pass.
-- **SQLite and libSQL, not PostgreSQL.** The product stores data in libSQL. A PostgreSQL adapter
-  would test code that no deployment runs. The integration tests run on a SQLite file and on a
-  real libSQL server.
-- **NDJSON over `fetch`, not Server-Sent Events.** The question is a POST body, and
-  `EventSource` sends only GET.
+- **SQLite and libSQL, not PostgreSQL.** That is what the product stores data in.
+- **NDJSON over `fetch`, not Server-Sent Events.** The question is a POST body.
 - **A broken Linear connection does not fall back to the deployment key.** The issue would be
   created by another identity.
 
-## The problem
+## Limits
 
-A team's answer to "what ships next, and what blocks it?" is spread across chat, issue
-tracker, code host and mail, and those sources disagree. An answer is only usable if each
-claim opens to the record it came from.
+- The search scores come from lexical retrieval over 22 simulated records. They do not measure
+  HydraDB retrieval, hosted latency or cost. I wrote both the questions and the records.
+- **The app often answers a question it should refuse** (2 of 12 refused). It accepts a sentence
+  that shares words with the question. A question about a salary returns sentences that name the
+  person. Read the proof before you trust an answer.
+- **An empty reply from one source is silent.** It looks the same as a source with no work.
+- **The filter for records that give orders is a keyword list.** Rewording passes it. The
+  protection is that a person approves each change.
+- **No real HydraDB or Linear account was used** for any measurement here. The Linear OAuth and
+  GraphQL calls run against a fake that follows Linear's published documentation.
+- The hosted app at <https://queueproof.vercel.app> was not deployed from this branch. It needs
+  sign-in, and it does not have these changes. The [earlier video](https://youtu.be/prKT-PC7NYw)
+  shows the older interface.
+- axe and these checks find only a part of accessibility faults. No screen reader was used.
+- The browser checks run in Google Chrome only.
+- The reporting copy for [the .NET API](reporting/README.md) is a manual full import.
+- A mark has two states: open and done. There is no snooze.
 
-## 60-second demo path
+## More in this repository
 
-After `pnpm install --frozen-lockfile`, with no keys:
-
-1. Run `pnpm eval:rag`. It asks 42 fixed questions through the real `queueproof_search` tool
-   against the bundled, synthetic Helios corpus.
-2. Read `MISSES` in the output. It lists each wrong retrieval, missing fact and failed
-   abstention by question.
-3. Watch the product walkthrough: <https://youtu.be/prKT-PC7NYw>.
+- [LEARN.md](LEARN.md): each part explained for an engineer and for a 5-year-old.
+- [PROOF.md](PROOF.md): commands and their real output.
+- [reporting/](reporting/README.md): .NET 8 reporting API on SQL Server 2022, with xUnit tests.
+- [docs/CUSTOMER_CASE.md](docs/CUSTOMER_CASE.md): example customer case with spec and runbook.
+- [docs/MCP_SESSION.md](docs/MCP_SESSION.md) and [RELEASE_EVIDENCE.md](RELEASE_EVIDENCE.md):
+  receipts from the earlier release.
 
 ## Architecture
 
@@ -192,51 +235,6 @@ claims — and the only path back out to a provider runs through the approval bo
 
 Read [the architecture](docs/ARCHITECTURE.md) and [security model](docs/SECURITY.md) for the
 data flow and trust boundaries.
-
-## Measured results
-
-**The retrieval scores must be measured again.** Ranking rules that matched the wording of one
-evaluation handbook were removed. Scores from earlier runs do not describe this code.
-
-To measure, run `pnpm eval:rag`. It uses 30 answerable and 12 unanswerable questions
-([fixtures](evals/fixtures/rag-cases.json)). It reports recall@5, citation precision, fact
-coverage, abstention and latency.
-
-The results in [BENCHMARK_REPORT.md](BENCHMARK_REPORT.md) and `audit/` were also recorded before
-this change. Do not quote them as current.
-
-## Limits
-
-- **Abstention is weak.** The synthesiser accepts a sentence that shares words with the
-  question. It does not check that the sentence contains the requested attribute. A question
-  about a person's salary returns sentences that name the person.
-- `pnpm eval:rag` measures lexical retrieval over 22 records. It does not measure HydraDB
-  retrieval, hosted latency or dollar cost.
-- Citation precision uses a strict hand-labelled set. A source that only mentions the subject
-  counts against it. The evaluation does not test whether a source entails a claim.
-- The question author also knew the corpus. The set is not a held-out benchmark.
-- The floors in [the test](tests/rag-eval.test.ts) come from a run before the change. They
-  catch regressions only.
-- Public access on the hosted deployment is off. `/mcp/demo` returns 404, and the hosted product
-  needs sign-in.
-- When public access is on, the demo answers from a connected reviewer workspace. Its answers can
-  differ from the results above.
-
-## The product
-
-Ask one question across the tools a team already uses, and get an answer where every claim
-opens to the record it came from.
-
-![QueueProof workspace: a cross-source question answered with numbered claim citations](docs/assets/01-workspace.png)
-
-A source is only allowed into retrieval after HydraDB returns records that are attributable to
-its connector lineage. Degraded connectors stay visible and stay out of the denominator.
-
-![Sources: connector receipts, document provenance, and degraded sources left visible](docs/assets/04-sources.png)
-
-The evaluation method is published in the product, not just in this repository.
-
-![Method page: how cases are graded and why REVIEW stays a failure](docs/assets/03-method.png)
 
 ## Judge path
 
@@ -343,7 +341,7 @@ corepack enable
 pnpm install --frozen-lockfile
 ```
 
-Copy `.env.example` to `.env.local`. For local-only development, the minimum configuration is:
+This part is for a run with your own providers. Copy `.env.example` to `.env.local`. For local-only development, the minimum configuration is:
 
 ```dotenv
 QUEUEPROOF_ENCRYPTION_KEY=<at-least-32-random-characters>
@@ -411,12 +409,13 @@ pnpm build
 pnpm deploy:check
 ```
 
-Then, on the built app:
+Then:
 
 ```bash
-pnpm eval:carryover       # the table above
-pnpm test:integration     # API over HTTP on a SQLite file; set QP_LIBSQL_URL for a libSQL server
-pnpm test:flow            # browser flow and axe checks; needs Google Chrome
+pnpm scorecard            # the offline scores above
+pnpm test:integration     # API over HTTP on the built app; set QP_LIBSQL_URL for a libSQL server
+pnpm test:flow            # browser flow, every screen state, keyboard and pointer; needs Chrome
+pnpm screenshots          # take the pictures in this file again
 ```
 
 `pnpm build` is the exact native Next.js webpack build used by Vercel. The historical

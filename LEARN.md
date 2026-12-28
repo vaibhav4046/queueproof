@@ -77,3 +77,38 @@ compare, and you do not disturb the shop.
    Linear. An idempotency key at the provider would be better.
 5. **What would you change for a large team?** Index triage lookups by fingerprint instead of
    reading all rows of a workspace, and copy to the reporting database incrementally.
+
+## 6. Daily brief (`lib/brief.ts`)
+
+(a) A pure function from the stored queue, the last two builds and undecided proposals to a
+report. No model and no clock inside, so a test can compare the exact text. Source text is
+untrusted: the Markdown writer escapes link, image and HTML characters, or a message could add
+a tracking image to the file.
+
+(b) It is a school diary that fills itself. It says "do this first, because...", "this is new",
+and "nobody wrote whose job this is". It never makes up a line.
+
+## 7. Failing loudly (`pnpm eval:reliability`)
+
+(a) Fault injection: the fake provider returns 500, 429, a connection error, an HTML page with
+status 200, and an empty reply. For each one, the test asks: is the loss visible? Also a
+determinism check: 30 shuffled inputs must give one output.
+
+(b) You ask three friends for their shopping items. One friend does not answer. A bad list just
+gets shorter. A good list says "Sam did not answer".
+
+## 8. Testing screens, not pages (`integration/states.e2e.ts`)
+
+(a) axe checks only what is on screen. So each state (menu, dialog, loading, error, read-only) is
+reached on purpose, and waits for text that only that state has. Extra checks find what axe
+does not: text shrunk inside an SVG, text cut off by CSS, sideways scroll, and hidden focus.
+
+(b) To check that a house is safe, you open each door. Looking at the front door is not enough.
+
+## 9. A control in a test (`tests/reliability-eval.test.ts`)
+
+(a) The first version of the injection test reported 6 of 6 blocked. The test records were not
+tasks, so they stayed out for another reason. A control (the same task without the order) must
+appear. The real result was 4 of 6.
+
+(b) To test if an umbrella keeps you dry, first make sure that it is raining.
