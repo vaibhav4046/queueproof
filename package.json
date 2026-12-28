@@ -43,6 +43,7 @@
     "screenshots": "node integration/screenshots.mjs",
     "check:linear": "node integration/run-linear-check.mjs",
     "scorecard": "node scripts/scorecard.mjs",
+    "eval:abstention-experiment": "node evals/experiments/run.mjs",
     "eval:reliability": "node ./node_modules/vitest/vitest.mjs run --config vitest.config.ts tests/reliability-eval.test.ts --disableConsoleIntercept",
     "eval:carryover": "node ./node_modules/vitest/vitest.mjs run --config vitest.config.ts tests/carryover-eval.test.ts --disableConsoleIntercept",
     "eval:citation-verifier": "node scripts/eval-citation-verifier.mjs",

@@ -1,0 +1,107 @@
+diff --git a/lib/server/answerability.ts b/lib/server/answerability.ts
+new file mode 100644
+index 0000000..48f0720
+--- /dev/null
++++ b/lib/server/answerability.ts
+@@ -0,0 +1,49 @@
++/**
++ * EXPERIMENT, not kept: refuse a question when the words for the asked thing are in no
++ * cited record. See evals/experiments/README.md for the result.
++ */
++const QUESTION_WORDS = new Set(`about after again all also already and any anyone are around
++back been before being best big but came can charge cause come complete could current date day
++detail did does doing done due else end even ever exact fix fixed for from get give going got
++happen happened has have her here him his how into its just know large last latest left list
++long made make many may mean merged might more most much must need new next not now off once
++one only open closed other our out over own owner person plan please pull push reason request
++responsible right said say see she should show size since small some someone status still take
++team tell than that the their them then there these they thing this those time today together
++trigger two update use used very want was way were what when where whether which while who whom
++whose why will with without work would yet you your pull start started end ended set top
++according related require github gmail linear notion slack jira email document message ticket issue record source`.split(/\s+/));
++
++// "move", "moves", "moved" and "moving" are one word, and so are "run" and "running".
++const stem = (word: string) => word.replace(/(?:ing|ed|es|s)$/i, "").replace(/e$/i, "").replace(/(\p{L})\1$/u, "$1");
++const words = (text: string) => text.match(/[\p{L}\p{N}]+/gu) ?? [];
++
++export function answerability(question: string, citedRecords: string[]) {
++  const have = new Set(words(citedRecords.join(" ")).map((word) => word.toLowerCase()));
++  const stems = [...have].map(stem);
++  const stated = (word: string) => {
++    const root = stem(word);
++    return have.has(word) || stems.includes(root) || (root.length >= 5 && stems.some((other) => other.startsWith(root.slice(0, 5))));
++  };
++  const asked: string[] = [];
++  const names: string[][] = [];
++  let inName = false;
++  words(question).forEach((word, position) => {
++    const lower = word.toLowerCase();
++    if (lower.length < 3 || QUESTION_WORDS.has(lower) || QUESTION_WORDS.has(stem(lower))) {
++      inName = false;
++      return;
++    }
++    const isName = position > 0 && /^\p{Lu}\p{Ll}/u.test(word);
++    if (!isName) asked.push(lower);
++    else if (inName) names.at(-1)!.push(lower);
++    else names.push([lower]);
++    inName = isName;
++  });
++  const unknownNames = names.filter((parts) => !parts.some(stated)).flat();
++  const unstatedAsked = asked.filter((word) => !stated(word));
++  return {
++    unstated: [...new Set([...unknownNames, ...unstatedAsked])],
++    refuse: unknownNames.length > 0 || (asked.length > 0 && unstatedAsked.length * 2 >= asked.length),
++  };
++}
+diff --git a/lib/server/synthesis.ts b/lib/server/synthesis.ts
+index 010e913..a5e48ea 100644
+--- a/lib/server/synthesis.ts
++++ b/lib/server/synthesis.ts
+@@ -1,3 +1,5 @@
++import { answerability } from "./answerability";
++
+ export type SynthesisEvidence = {
+   id: string;
+   provider: string;
+@@ -1209,8 +1211,17 @@ export function synthesiseGroundedAnswer(question: string, evidence: SynthesisEv
+     leadTime === Math.max(...matchingDatedDeliveryTimes),
+   );
+   const answerFrame = frameAsMostRecentDelivery ? MOST_RECENT_DELIVERY_FRAME : "";
++  const ownedByIntentRule = requestedFacets.length > 0 || valuePatterns.length > 0 ||
++    recencyQuestion(question) || staleBridgeQuestion(question) ||
++    [DELIVERY_QUESTION, IMPEDIMENT_QUESTION, AUTHORITY_QUESTION].some((rule) => rule.test(question.toLowerCase()));
++  const citedIds = new Set(claims.flatMap((claim) => claim.evidenceIds));
++  const check = claims.length && !ownedByIntentRule
++    ? answerability(question, ranked.filter((item) => citedIds.has(item.id)).map((item) =>
++      [item.id, item.provider, item.title, item.excerpt].join(" ")))
++    : null;
++  const unstated = check?.unstated ?? [];
+   return {
+-    ...composeGroundedAnswer(question, claims, answerFrame, ranked.length),
++    ...composeGroundedAnswer(question, check?.refuse ? [] : claims, check?.refuse ? "" : answerFrame, ranked.length, unstated),
+     evidence: ranked,
+     contradictions: contradictions(question, ranked),
+   };
+@@ -1228,6 +1239,7 @@ export function composeGroundedAnswer(
+   claims: GroundedClaim[],
+   answerFrame: string,
+   evidenceCount: number,
++  unstated: readonly string[] = [],
+ ) {
+   const citedOrder = [...new Set(claims.flatMap((claim) => claim.evidenceIds))];
+   const evidenceIndex = new Map(citedOrder.map((id, index) => [id, index + 1]));
+@@ -1235,9 +1247,12 @@ export function composeGroundedAnswer(
+     ? answerFrame + claims.map((claim) => `${claim.text} [${evidenceIndex.get(claim.evidenceIds[0])}]`).join(" ")
+     : "Insufficient evidence. QueueProof will not invent an answer.";
+   const providerCoverage = [...new Set(claims.flatMap((claim) => claim.providers))];
++  const notUsed = unstated.length
++    ? [`No cited record uses these words from your question: ${unstated.join(", ")}.`]
++    : [];
+   const missingInformation = claims.length
+-    ? missingRequestedFacets(question, claims)
+-    : ["No claim could be supported by the retrieved records."];
++    ? [...missingRequestedFacets(question, claims), ...notUsed]
++    : ["No claim could be supported by the retrieved records.", ...notUsed];
+   const validationStatus = claims.length === 0
+     ? "abstained" as const
+     : missingInformation.length > 0
