@@ -483,7 +483,18 @@ invented dollar costs.
 
 ### Load test
 
-**UNVERIFIED: no load test has been run yet, so this README makes no speed or scale claim.**
+Measured on 28 December 2026, on a 4-CPU Xeon 2.1 GHz virtual machine with 15.7 GiB that also ran the
+load tool. Simulated providers and data: 5 tasks, 112 rows in 34 tables, a 536 KiB SQLite file. 10
+connections, 30 seconds for each path.
+
+| Path | Requests/s | p95 | Errors |
+|---|---|---|---|
+| `GET /api/queue`, signed in (9,267 requests) | 309 | 42.8 ms | 0% |
+| `GET /api/queue/brief`, signed in (6,487) | 216 | 51.5 ms | 0% |
+| `GET /api/queue`, anonymous, must be 401 (25,897) | 863 | 14.8 ms | 0% |
+
+This is a tiny data set on one local machine. It says nothing about the hosted site or about scale.
+
 `scripts/load-test.mjs` uses [autocannon](https://github.com/mcollina/autocannon) against the
 built app on your own machine, with simulated providers and a temporary SQLite file. It prints
 requests per second, p95 latency, error rate, machine size and data size. It starts its own local
