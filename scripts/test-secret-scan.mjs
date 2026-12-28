@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -47,6 +47,18 @@ try {
   assert.equal(complete.status, 0, complete.stderr || complete.stdout);
   const report = JSON.parse(complete.stdout);
   assert.equal(report.history.reachableCommits, 2);
+
+  // A variable reference in one known file passes. A real value in that file fails.
+  const keyName = ["QUEUEPROOF", "ENCRYPTION", "KEY"].join("_");
+  const fixture = join(sourceRepository, "integration", "states.e2e.ts");
+  mkdirSync(dirname(fixture), { recursive: true });
+  writeFileSync(fixture, `const env = { ${keyName}: owner.env.${keyName} };\n`);
+  const reference = runScanner(sourceRepository);
+  assert.equal(reference.status, 0, reference.stdout);
+  assert.equal(JSON.parse(reference.stdout).worktree.suppressedSyntheticFixtures["QueueProof encryption key"], 1);
+  writeFileSync(fixture, `const env = { ${keyName}: "${"Zm9v".repeat(11)}" };\n`);
+  assert.equal(runScanner(sourceRepository).status, 1, "a literal key in the same file must fail");
+  rmSync(fixture);
 
   git([
     "clone",
