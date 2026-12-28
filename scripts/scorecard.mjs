@@ -46,6 +46,9 @@ score(rag, "Search: recall@5 on 30 questions", /retrieval recall@5\s+([\d.]+)/, 
 score(rag, "Search: answers with all facts", /answers with all facts\s+(\d+\/\d+)/, (m) => m[1], "pnpm eval:rag");
 score(rag, "Search: cited sources that are correct", /citation precision\s+([\d.]+)/, (m) => `${m[1]} (weak)`, "pnpm eval:rag");
 score(rag, "Search: refuses what it cannot answer", /correct abstention\s+(\d+\/\d+)/, (m) => `${m[1]} (BAD)`, "pnpm eval:rag");
+// Questions written by someone who had not read the answering code, and not used to tune it.
+score(rag, "New questions: answers with all facts", /held-out answers with all facts\s+(\d+\/\d+)/, (m) => m[1], "pnpm eval:rag");
+score(rag, "New questions: refuses what it cannot answer", /held-out correct abstention\s+(\d+\/\d+)/, (m) => `${m[1]} (BAD)`, "pnpm eval:rag");
 
 // The router benchmark rewrites committed report files. Put them back.
 const reports = ["BENCHMARK_REPORT.md", "evals/results/results.json", "evals/results/results.csv"];
