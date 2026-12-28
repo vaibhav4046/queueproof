@@ -3,7 +3,9 @@
  * Default: a SQLite file. With QP_LIBSQL_URL: a libSQL server, which is the production
  * storage path. The providers are fakes and all data is simulated.
  */
+import { execFile } from "node:child_process";
 import { DatabaseSync } from "node:sqlite";
+import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readAskStream, type AskStreamEvent } from "../lib/ask-stream";
 import { startStack } from "./stack.mjs";
@@ -236,6 +238,15 @@ describe(`API on ${libsqlUrl ? "a libSQL server" : "a SQLite file"}`, () => {
     }
     expect((await stack.ok("/api/queue")).unansweredSources).toEqual(["github"]);
     expect((await stack.ok("/api/queue/brief")).brief.warnings[0]).toContain("github did not answer");
+  });
+
+
+  it("gives an AI agent the daily brief over MCP, through the command line tool", async () => {
+    const { token } = await stack.ok("/api/mcp-tokens", { method: "POST", body: { clientType: "codex", scopes: ["queueproof:read"] } });
+    const { stdout } = await promisify(execFile)(process.execPath, ["cli/queueproof.mjs", "--url", stack.origin, "brief"],
+      { env: { ...process.env, QUEUEPROOF_MCP_TOKEN: token } });
+    expect(stdout).toContain("# QueueProof daily brief");
+    expect(stdout).toContain("## Do first");
   });
 
 });
