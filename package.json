@@ -40,6 +40,7 @@
     "benchmark:pdf": "node scripts/run-pdf-benchmark.mjs",
     "eval": "node --experimental-strip-types scripts/run-evals.mjs",
     "eval:rag": "node ./node_modules/vitest/vitest.mjs run --config vitest.config.ts tests/rag-eval.test.ts --reporter=default --silent=false",
+    "screenshots": "node integration/screenshots.mjs",
     "scorecard": "node scripts/scorecard.mjs",
     "eval:reliability": "node ./node_modules/vitest/vitest.mjs run --config vitest.config.ts tests/reliability-eval.test.ts --disableConsoleIntercept",
     "eval:carryover": "node ./node_modules/vitest/vitest.mjs run --config vitest.config.ts tests/carryover-eval.test.ts --disableConsoleIntercept",
