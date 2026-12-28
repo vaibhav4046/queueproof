@@ -27,6 +27,22 @@ The search in this run is local BM25, not HydraDB.
 **Not measured:** the same run with `QUEUEPROOF_EMBEDDINGS_*` set stopped at the provider's free
 limit (`EmbedContentRequestsPerDayPerProjectPerModel-FreeTier 1000`).
 
+Gates on commit `f72157a`, Linux:
+
+```text
+pnpm test               Test Files 88 passed | 1 skipped (89); Tests 742 passed | 1 skipped (743)
+pnpm test:integration   Tests 17 passed (17)
+pnpm test:flow          Tests 19 passed (19)
+                        SWEEP states: 99 at 320 px, 100 at 1280 px screen states checked
+                        SWEEP routes: 37 at 320 px, 37 at 1280 px screen states checked
+pnpm typecheck, lint, scan:secrets, eval:rag, benchmark:router, deploy:check: exit 0
+```
+
+Clean clone of `gap-proof-2` at `f72157a`: `pnpm install --frozen-lockfile`, then `pnpm local`
+built the app and served it. A browser script then did the first three steps of
+[DEMO.md](DEMO.md): sign in and create the workspace, open `/queue`, open `/evidence`.
+`pnpm eval:real` in the clone printed the same five "no model" and search lines as above.
+
 **Not run:** `pnpm hydradb:check` with a real key. No HydraDB key or database was available.
 Without a key it stops with a message that says which two values to set.
 
