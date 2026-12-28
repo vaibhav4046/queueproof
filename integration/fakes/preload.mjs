@@ -5,7 +5,7 @@ const fake = process.env.QUEUEPROOF_FAKE_PROVIDERS;
 if (!fake || !/^http:\/\/127\.0\.0\.1:\d+$/.test(fake)) {
   throw new Error("preload.mjs needs QUEUEPROOF_FAKE_PROVIDERS=http://127.0.0.1:<port>.");
 }
-const HOSTS = new Set(["api.hydradb.com", "api.linear.app", "simulated.supabase.co"]);
+const HOSTS = new Set(["api.hydradb.com", "api.linear.app", "simulated.supabase.co", "simulated.model.example"]);
 const realFetch = globalThis.fetch;
 
 globalThis.fetch = (input, init) => {

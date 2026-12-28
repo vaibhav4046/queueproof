@@ -179,6 +179,42 @@ On `767007c`, the version with both fixes, **8 of 8 runs passed** (18 tests each
 that, the failures were 1 in 5, 1 in 3 and 1 in 4 runs on three versions. 8 passes do not show
 that no rare failure is left.
 
+## Third pass, 2026-12-28: the model check
+
+The owner approved the cost. `pnpm eval:judge` with
+`QUEUEPROOF_JUDGE_URL=https://generativelanguage.googleapis.com/v1beta/openai` and
+`QUEUEPROOF_JUDGE_MODEL=gemini-3.5-flash-lite`. The key came from the cloud machine's proxy.
+
+```
+JUDGE model gemini-3.5-flash-lite
+JUDGE development: correct refusals 2 -> 12 of 12
+JUDGE development: refusals of answerable questions 0 -> 1 of 30
+JUDGE development: answers with all facts 26 -> 25 of 30 (1 correct answers withheld)
+JUDGE held-out 1: correct refusals 0 -> 30 of 30
+JUDGE held-out 1: refusals of answerable questions 1 -> 9 of 30
+JUDGE held-out 1: answers with all facts 20 -> 19 of 30 (1 correct answers withheld)
+JUDGE held-out 2: correct refusals 2 -> 29 of 30
+JUDGE held-out 2: refusals of answerable questions 2 -> 6 of 30
+JUDGE held-out 2: answers with all facts 22 -> 20 of 30 (2 correct answers withheld)
+JUDGE cost: 155 calls, 356 tokens for each call, 0 unanswered; p50 1195 ms, p95 4608 ms
+```
+
+The instructions were written once and not changed after the development run. Held-out 1 was
+also used for the word rule, only as totals; held-out 2 was saved to git before the judge
+existed. An earlier run of the same code gave `held-out 2: correct refusals 30/30` and 6 wrong
+refusals.
+
+Other providers on the same day: Groq allows 100 requests a day on this key, which one run used
+up; Mistral and SambaNova asked for payment details, which were not given.
+
+`pnpm test:flow` with the two new screens: `SWEEP states: 99 at 320 px, 100 at 1280 px`,
+`SWEEP routes: 37 at 320 px, 37 at 1280 px`, `Tests 19 passed (19)`.
+
+### Deploy: not done
+
+The owner approved it. The Vercel token on the machine, before and after a new one was asked
+for, got `team_unauthorized` and an empty project list, so no deploy was possible from here.
+
 ## Not proven
 
 - A connection to the real HydraDB.

@@ -170,7 +170,7 @@ type AskData = {
   routing_reason: string;
   contradictions: Array<{ summary: string; evidenceIds: string[]; providers: string[] }>;
   missingInformation: string[];
-  validation: { status: "grounded" | "partial" | "abstained"; claimCount: number; citedClaimCount: number; evidenceCount: number; providerCoverage: string[] };
+  validation: { status: "grounded" | "partial" | "abstained"; claimCount: number; citedClaimCount: number; evidenceCount: number; providerCoverage: string[]; judge?: { status: "judged" | "unavailable" } };
   trace: { runId: string; category: string; mode: string; latencyMs: number; callCount: number; connectorCount: number; calls: Array<Record<string, unknown>>; cost?: { estimatedUnits: number; estimatedUsd: number | null; basis: string } };
 };
 type McpToken = {
@@ -1608,6 +1608,8 @@ function AskScreen({ workspaceId, verified, connectorsLoaded, onOpenSources, onO
             return <article key={`${item.summary}-${index}`}><CircleAlert size={18} /><div><span>{crossSource ? "SOURCES DISAGREE" : "TRACKING MISMATCH"}</span><strong>{item.summary}</strong><small>{item.providers.join(" ↔ ")} · source IDs {item.evidenceIds.map((id) => id.slice(0, 6)).join(", ")}</small></div></article>;
           })}
         </div>}
+
+        {result.validation.judge?.status === "unavailable" && <div className="inline-warning" role="status"><CircleAlert size={14} aria-hidden="true" /><span>The answer check did not run. Read the proof before you use this answer.</span></div>}
 
         {missingInformation.length > 0 && <section className={`missing-information ${resultTone}`} aria-labelledby="missing-information-title"><CircleAlert size={18} /><div><span>{resultTone === "abstained" ? "ANSWER WITHHELD" : "NOT ENOUGH PROOF YET"}</span><h3 id="missing-information-title">What is still missing</h3><ul>{missingInformation.map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}</ul></div></section>}
 

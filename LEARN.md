@@ -139,3 +139,21 @@ them with the published input type.
 
 (b) You cannot enter the shop, but you can read the order form in the window and check that your
 order fits it.
+
+## 13. A model as a judge (`lib/server/answer-judge.ts`)
+
+(a) Word matching cannot see meaning, so a model is asked one narrow question: do these records
+state what was asked? It returns true or false, it can only withhold, records go in as JSON data,
+and a failure keeps the old behaviour. Refusals went from 0 to 30 of 30 on a sealed set, and only
+1 correct answer was lost.
+
+(b) You ask a grown-up to check: "does this page really say that?" The grown-up may only answer
+yes or no. They cannot write on your page.
+
+## 14. Why "refused a good question" can be good (`tests/judge-eval.test.ts`)
+
+(a) The first metric showed 9 of 30 answerable questions refused. A second metric showed that 8
+of those 9 answers did not hold the fact anyway. One number was not enough to decide.
+
+(b) A helper says "I will not repeat that" nine times. Eight of those were wrong sentences, so you
+lost only one good one.

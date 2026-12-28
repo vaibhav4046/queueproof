@@ -22,5 +22,5 @@ development result was overfitting: the list of question words was shaped by tho
 
 The held-out set has now been used once for a decision. A later rule needs a new set for a
 clean measure. Comparing words cannot tell a missing fact from another word for a recorded
-one. The next step is a model that judges "do these records answer this question?", which
-costs money and needs the owner's approval.
+one. The next step was a model that judges "do these records answer this question?". The owner
+approved its cost. It is optional and off by default: see `pnpm eval:judge` and the README.

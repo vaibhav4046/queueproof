@@ -250,3 +250,31 @@ describe(`API on ${libsqlUrl ? "a libSQL server" : "a SQLite file"}`, () => {
   });
 
 });
+
+describe("the answer check, when its three settings are present", () => {
+  let checked: Stack;
+  beforeAll(async () => {
+    checked = await startStack({ port: 3111, fakePort: 3198, extraEnv: {
+      QUEUEPROOF_JUDGE_URL: "https://simulated.model.example/v1",
+      QUEUEPROOF_JUDGE_MODEL: "simulated",
+      QUEUEPROOF_JUDGE_API_KEY: "not-a-real-key",
+    } });
+    await checked.signIn();
+    await checked.connectSources();
+  });
+  afterAll(() => checked.stop());
+
+  const ask = async (question: string) => (await checked.ok("/api/ask", { method: "POST", body: { question, mode: "fast" } }));
+
+  it("withholds an answer that the model says is not in the records, and keeps the others", async () => {
+    const kept = await ask("Who will ship the AUTH-41 fix?");
+    expect(kept.validation).toMatchObject({ judge: { status: "judged", answerable: true } });
+    expect(kept.answer).toContain("Priya");
+
+    const withheld = await ask("What salary does Priya get for the AUTH-41 fix?");
+    expect(withheld.validation).toMatchObject({ status: "abstained", judge: { answerable: false } });
+    expect(withheld.citations).toEqual([]);
+    expect(withheld.missingInformation).toEqual(["The answer check found that the cited records do not state what was asked."]);
+    expect(checked.fake.state.judged).toHaveLength(2);
+  });
+});

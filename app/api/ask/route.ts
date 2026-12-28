@@ -29,6 +29,7 @@ import {
 } from "../../../packages/retrieval/src";
 import { hostileQueryReason, isPotentialPromptInjection, redactSecrets } from "../../../packages/security/src";
 import { synthesiseGroundedAnswer } from "../../../lib/server/synthesis";
+import { applyAnswerJudge, judgeConfig } from "../../../lib/server/answer-judge";
 import { applyCitationVerifier } from "../../../lib/server/citation-verifier";
 import { rerankerConfig } from "../../../lib/server/runtime-config";
 import { listQueueForWorkspace } from "../../../lib/server/queue";
@@ -676,9 +677,13 @@ async function answer(request: Request, emit: Emit): Promise<Response> {
     // Optional cross-encoder support check; off (and output identical) unless
     // QUEUEPROOF_RERANKER_URL is configured. Fails open with a visible status.
     const reranker = rerankerConfig(process.env as unknown as Record<string, unknown>);
-    const synthesis = reranker
+    const verified = reranker
       ? await applyCitationVerifier(question, lexicalSynthesis, deduped, reranker)
       : lexicalSynthesis;
+    // Optional model check: do the cited records state what was asked? Off unless the three
+    // QUEUEPROOF_JUDGE_ settings exist. It costs money, so public visitors never trigger it.
+    const judge = actor.id === "user:public-access" ? null : judgeConfig(process.env as unknown as Record<string, unknown>);
+    const synthesis = judge ? await applyAnswerJudge(question, verified, deduped, judge) : verified;
     await recorder.record(
       "checking-contradictions",
       `Evaluated ${synthesis.claims.length} atomic claims and preserved ${synthesis.contradictions.length} contradiction records.`,

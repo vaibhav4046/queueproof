@@ -50,6 +50,8 @@ export function createFakeProviders() {
     /** Set to a promise to hold retrieval answers. Used to prove that the stream is live. */
     gate: /** @type {Promise<void> | null} */ (null),
     queryCount: 0,
+    /** Questions that the simulated model was asked. */
+    judged: /** @type {string[]} */ ([]),
     /** Answers a retrieval call with a fault. Return null to answer as normal. */
     fault: /** @type {null | ((connectorId: string | undefined) => Response | null)} */ (null),
     codes: new Map(),
@@ -161,6 +163,15 @@ export function createFakeProviders() {
     const url = new URL(request.url);
     // Supabase: only the public settings call that the sign-in page makes.
     if (url.hostname === "simulated.supabase.co") return json({ external: { google: true, github: true, email: true } });
+    // A language model for the answer check. It refuses a question about a salary.
+    if (url.hostname === "simulated.model.example") {
+      const body = await request.json();
+      const { question } = JSON.parse(body.messages[1].content);
+      state.judged.push(question);
+      // A question with this word meets a model provider that is down.
+      if (/zebra/i.test(question)) return json({ error: "Simulated outage" }, 500);
+      return json({ choices: [{ message: { content: JSON.stringify({ answerable: !/salary/i.test(question) }) } }], usage: { total_tokens: 1 } });
+    }
     return url.hostname === "api.hydradb.com" ? hydra(request, url) : linear(request, url);
   }
 

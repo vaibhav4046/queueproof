@@ -593,6 +593,31 @@ describe("every screen state, at desktop and 320 px", () => {
     expect(problems).toEqual([]);
   }, 240_000);
 
+  it("with the answer check turned on", async () => {
+    const stack = await startStack({ port: 3122, fakePort: 3194, extraEnv: {
+      QUEUEPROOF_JUDGE_URL: "https://simulated.model.example/v1",
+      QUEUEPROOF_JUDGE_MODEL: "simulated",
+      QUEUEPROOF_JUDGE_API_KEY: "not-a-real-key",
+    } });
+    try {
+      await stack.signIn();
+      await stack.connectSources();
+      const problems = await walk(stack, "answer check", [
+        { name: "answer withheld", run: async (page) => {
+          await ask(stack, page, "What salary does Priya get for the AUTH-41 fix?");
+          await see(page, "do not state what was asked");
+        } },
+        { name: "check did not run", run: async (page) => {
+          await ask(stack, page, "Who will ship the AUTH-41 zebra fix?");
+          await see(page, "The answer check did not run.");
+        } },
+      ], true);
+      expect(problems).toEqual([]);
+    } finally {
+      await stack.stop();
+    }
+  }, 180_000);
+
   it("public read-only sandbox", async () => {
     const owner = await startStack({ port: 3122, fakePort: 3194 });
     let workspaceId: string;

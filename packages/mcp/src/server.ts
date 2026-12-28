@@ -1,5 +1,6 @@
 import { McpServer, createMcpHandler } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { applyAnswerJudge, judgeConfig } from "../../../lib/server/answer-judge";
 import { briefMarkdown } from "../../../lib/brief";
 import { briefForWorkspace } from "../../../lib/server/brief";
 import { hydraClientForWorkspace } from "../../../lib/server/hydradb-account";
@@ -558,7 +559,7 @@ export function buildQueueProofServer(
    * HydraDB path and the unauthenticated demo corpus. Keeping one implementation is what
    * lets the demo's reported grounding numbers mean the same thing as a tenant's.
    */
-  const finaliseSearch = (params: {
+  const finaliseSearch = async (params: {
     query: string;
     plan: ReturnType<typeof planRetrieval>;
     mode: "fast" | "thinking";
@@ -570,17 +571,18 @@ export function buildQueueProofServer(
   }) => {
     const { query, plan, mode, startedAt, callCount, failedScopeCount } = params;
     const evidence = params.evidence.slice(0, params.evidenceLimit ?? 48);
-    const synthesis = synthesiseGroundedAnswer(
-      query,
-      evidence.map((item) => ({
-        id: item.evidenceId,
-        provider: item.provider,
-        title: item.title,
-        excerpt: item.excerpt,
-        timestamp: item.timestamp,
-        url: item.url,
-      })),
-    );
+    const synthesisEvidence = evidence.map((item) => ({
+      id: item.evidenceId,
+      provider: item.provider,
+      title: item.title,
+      excerpt: item.excerpt,
+      timestamp: item.timestamp,
+      url: item.url,
+    }));
+    const lexical = synthesiseGroundedAnswer(query, synthesisEvidence);
+    // The model check costs money for each call, so visitors without sign-in never trigger it.
+    const judge = demoSurface ? null : judgeConfig(process.env as unknown as Record<string, unknown>);
+    const synthesis = judge ? await applyAnswerJudge(query, lexical, synthesisEvidence, judge) : lexical;
     const citedEvidenceIds = new Set([
       ...synthesis.claims.flatMap((claim) => claim.evidenceIds),
       ...synthesis.contradictions.flatMap((contradiction) => contradiction.evidenceIds),

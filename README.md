@@ -81,11 +81,31 @@ code, and were saved to git before any change to that code.
 
 | Check | Result |
 | --- | --- |
-| Screen states at 1280 and 320 px with no axe, reflow, small-text or cut-off-text fault | 269 of 269 |
+| Screen states at 1280 and 320 px with no axe, reflow, small-text or cut-off-text fault | 273 of 273 |
 | Keyboard focus stops that can be seen and are not covered | 265 of 265 |
 | Buttons and links that stay readable under the pointer | 123 of 123 |
 
 `pnpm test:integration` sends 25 parallel writes to one task: 1 is accepted and 24 get 409.
+
+### Optional: a model that checks the answer
+
+The scores above use no model. Three settings (`QUEUEPROOF_JUDGE_URL`, `_MODEL`, `_API_KEY`)
+turn on a check: a language model reads the cited records and says whether they state what was
+asked. If not, the answer is withheld. The model cannot add or change text. **It is off by
+default**, it costs money, it sends the question and those records to the provider, and public
+visitors never trigger it.
+
+`pnpm eval:judge`, with `gemini-3.5-flash-lite` (before -> with the check):
+
+| Questions | Correct refusals | Refusals of answerable questions | Correct answers withheld |
+| --- | --- | --- | --- |
+| Development (42) | 2 -> 12 of 12 | 0 -> 1 of 30 | 1 |
+| Held-out 1 (60) | 0 -> 30 of 30 | 1 -> 9 of 30 | 1 |
+| Held-out 2 (60) | 2 -> 29 of 30 | 2 -> 6 of 30 | 2 |
+
+Most refused answerable questions had answers that already missed the fact. That run made 155
+calls, 356 tokens for each call, with p50 1.2 s and p95 4.6 s added. A model is not exact:
+another run gave 30 of 30 on held-out 2.
 
 ## Two hard problems
 
@@ -154,10 +174,12 @@ graph LR
 
 - The search scores come from lexical retrieval over 22 simulated records. They do not measure
   HydraDB retrieval, hosted latency or cost. I wrote both the questions and the records.
-- **The app often answers a question it should refuse** (2 of 12 old questions and 0 of 30 new
-  ones refused). It accepts a sentence that shares words with the question. A question about a
-  salary returns sentences that name the person. Read the proof before you trust an answer.
-  [A word rule was tried and not kept](evals/experiments/README.md).
+- **Without the model check, the app often answers a question it should refuse** (2 of 12 old
+  questions and 0 of 30 new ones refused). It accepts a sentence that shares words with the
+  question. A question about a salary returns sentences that name the person. Read the proof
+  before you trust an answer. [A word rule was tried and not kept](evals/experiments/README.md).
+- The model check was measured with one model on simulated records, written in English. If the
+  model provider fails, the answer is shown with a note that it was not checked.
 - A source that returns only a part of its records is not noticed. An empty source is named only
   if it had records in one of the last 20 builds.
 - **The filter for records that give orders is a keyword list.** Rewording passes it. The
