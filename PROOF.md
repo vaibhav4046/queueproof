@@ -3,6 +3,22 @@
 All data and providers are **simulated**. Each number below was printed by the command next to
 it.
 
+## Fifth pass, 2026-12-28: `main` merged, sign-in message
+
+Commit `892c065`, Linux, after the merge of `main` (`7a8afad`):
+
+```text
+pnpm test          Test Files 90 passed | 1 skipped (91); Tests 751 passed | 1 skipped (752)
+pnpm test:flow     Tests 19 passed (19)
+                   SWEEP states: 100 at 320 px, 101 at 1280 px screen states checked
+                   SWEEP routes: 37 at 320 px, 37 at 1280 px screen states checked
+pnpm typecheck, lint, build: exit 0
+```
+
+`tests/sign-in-errors.test.ts` was run before the fix and its 6 cases failed. GitHub Actions
+passed on `892c065`. **Not run again:** the clean-clone run below was made at `f72157a`,
+before the merge.
+
 ## Fourth pass, 2026-12-28: real data, and no made-up records in the product
 
 `pnpm demo:simulated` and its pictures were removed. Sections below that name them describe
