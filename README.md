@@ -58,26 +58,30 @@ stored data gives the same text.
 ## Scores
 
 `pnpm scorecard` prints this table. All records are **simulated** and the cases are my own, so
-the scores show how the rules behave. They do not show accuracy on real data.
+the scores show how the rules behave. They do not show accuracy on real data. The "new
+questions" were written by a separate AI agent that had read the records but not the answering
+code, and were saved to git before any change to that code.
 
 | Measure | Score | Command |
 | --- | --- | --- |
 | Done mark kept or reopened correctly | 11/12 cases, 0 hid new evidence | `pnpm eval:carryover` |
 | Same queue for any record order | 30 builds gave 1 distinct queue | `pnpm eval:reliability` |
-| Source faults that are visible or harmless | 9/10, 1 silent | `pnpm eval:reliability` |
+| Source faults that are visible or harmless | 10/10, 0 silent | `pnpm eval:reliability` |
 | Records with orders removed by the filter | 4/6 (weak) | `pnpm eval:reliability` |
 | Actions that those records caused | 0 | `pnpm eval:reliability` |
 | Search: recall@5 on 30 questions | 0.972 | `pnpm eval:rag` |
 | Search: answers with all facts | 26/30 | `pnpm eval:rag` |
 | Search: cited sources that are correct | 0.460 (weak) | `pnpm eval:rag` |
 | Search: refuses what it cannot answer | **2/12 (bad)** | `pnpm eval:rag` |
+| New questions: answers with all facts | 20/30 | `pnpm eval:rag` |
+| New questions: refuses what it cannot answer | **0/30 (bad)** | `pnpm eval:rag` |
 | Router picks the expected mode | 42/42 (fixed cases) | `pnpm benchmark:router` |
 
 `pnpm scorecard --ui` builds the app and adds three browser checks:
 
 | Check | Result |
 | --- | --- |
-| Screen states at 1280 and 320 px with no axe, reflow, small-text or cut-off-text fault | 265 of 265 |
+| Screen states at 1280 and 320 px with no axe, reflow, small-text or cut-off-text fault | 269 of 269 |
 | Keyboard focus stops that can be seen and are not covered | 265 of 265 |
 | Buttons and links that stay readable under the pointer | 123 of 123 |
 
@@ -114,9 +118,10 @@ again. A false reopen costs one click. A hidden task loses work.
 
 ### 2. A source that fails must not look like "no work"
 
-There were two silent faults. The code dropped a source that failed and said nothing (found by
-reading the code). A gateway page with status 200 counted as "no records" (measured by
-`pnpm eval:reliability`). Both are fixed.
+There were three silent faults. The code dropped a source that failed and said nothing (found
+by reading the code). A gateway page with status 200 counted as "no records", and an empty reply
+removed a source's tasks with no message (both measured by `pnpm eval:reliability`). All are
+fixed.
 
 ```mermaid
 graph LR
@@ -124,7 +129,7 @@ graph LR
   R -- "records" --> T["Tasks"]
   R -- "error, or not JSON" --> N["Source named on screen and in the brief"]
   R -- "all sources fail" --> K["Refuse the build, keep the last queue"]
-  R -- "valid but empty" --> S["Silent: looks like no work"]
+  R -- "empty, but had records before" --> S["Source named: it went quiet"]
 ```
 
 ## Design decisions
@@ -149,14 +154,17 @@ graph LR
 
 - The search scores come from lexical retrieval over 22 simulated records. They do not measure
   HydraDB retrieval, hosted latency or cost. I wrote both the questions and the records.
-- **The app often answers a question it should refuse** (2 of 12 refused). It accepts a sentence
-  that shares words with the question. A question about a salary returns sentences that name the
-  person. Read the proof before you trust an answer.
-- **An empty reply from one source is silent.** It looks the same as a source with no work.
+- **The app often answers a question it should refuse** (2 of 12 old questions and 0 of 30 new
+  ones refused). It accepts a sentence that shares words with the question. A question about a
+  salary returns sentences that name the person. Read the proof before you trust an answer.
+  [A word rule was tried and not kept](evals/experiments/README.md).
+- A source that returns only a part of its records is not noticed. An empty source is named only
+  if it had records in one of the last 20 builds.
 - **The filter for records that give orders is a keyword list.** Rewording passes it. The
   protection is that a person approves each change.
-- **No real HydraDB or Linear account was used** for any measurement here. The Linear OAuth and
-  GraphQL calls run against a fake that follows Linear's published documentation.
+- **No real HydraDB or Linear account was used.** The Linear OAuth and GraphQL calls run against
+  a fake. `pnpm check:linear` compares the queries, the issue fields and the OAuth addresses with
+  the real Linear API without a login. No signed-in call was made.
 - The hosted app at <https://queueproof.vercel.app> was not deployed from this branch. It needs
   sign-in, and it does not have these changes. The [earlier video](https://youtu.be/prKT-PC7NYw)
   shows the older interface.
@@ -416,6 +424,7 @@ Then:
 pnpm scorecard            # the offline scores above
 pnpm test:integration     # API over HTTP on the built app; set QP_LIBSQL_URL for a libSQL server
 pnpm test:flow            # browser flow, every screen state, keyboard and pointer; needs Chrome
+pnpm check:linear         # our Linear requests against the real API, no login; needs network
 pnpm screenshots          # take the pictures in this file again
 ```
 

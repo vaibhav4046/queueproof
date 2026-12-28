@@ -112,3 +112,30 @@ tasks, so they stayed out for another reason. A control (the same task without t
 appear. The real result was 4 of 6.
 
 (b) To test if an umbrella keeps you dry, first make sure that it is raining.
+
+## 10. A held-out set (`evals/fixtures/rag-heldout.json`)
+
+(a) A rule raised correct refusals from 2 to 9 of 12 on the cases that shaped it. On 60 cases
+saved before the rule, it refused 15 of 30 bad and 13 of 30 good questions. That is overfitting.
+The rule was removed and kept as a patch (`evals/experiments`).
+
+(b) If you practise with the exam answers, you score high on that paper only. A new paper shows
+what you really know.
+
+## 11. A flaky test (`integration/check.ts`)
+
+(a) The contrast check ran one frame before a transition had finished, so it read the old colour
+in 1 run of 3 to 5. The fix waits for all finite animations. It also showed a real 3.05:1 text
+on a loading state that no test had looked at.
+
+(b) You take a photo while a light is still fading. The photo says "too dark". Wait until the
+light stops, and also check whether it was too dark while it was fading.
+
+## 12. Checking a service without a login (`integration/linear.live.ts`)
+
+(a) Linear validates the query before the login, so "not authenticated" means that each field
+exists. A broken query is the control. Variables are validated later, so the script compares
+them with the published input type.
+
+(b) You cannot enter the shop, but you can read the order form in the window and check that your
+order fits it.

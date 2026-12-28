@@ -19,7 +19,7 @@ Before the demo: run the command once (the first run builds the app), then run
 | 0:55 | Open `/queue` in a second tab. There, click "Reopen" and then "Mark done" on the same task. Go back to the first tab and click "Reopen". | "The first tab is stale. The server refuses with 409, and the screen rolls back." |
 | 1:10 | Open `/`. Ask "Who will ship the AUTH-41 fix?" Click citation 1. | "Each claim opens to the record it came from." |
 | 1:25 | Open `/queue`, click the first card, "Send for review". Type the team id `simulated-team`, "Save for review", "Review", tick the box, "Approve and execute once". | "Nothing leaves without this approval. It runs once." |
-| 1:45 | Show the scorecard. | "The done mark is right in 11 of 12 cases. The search refuses only 2 of 12 questions that it cannot answer. That is the next thing to fix." |
+| 1:45 | Show the scorecard. | "The done mark is right in 11 of 12 cases. On 30 new questions that it cannot answer, the search refuses none. A word rule did not fix it. That is the biggest open problem." |
 
 To show "New evidence since you marked this done", run `pnpm test:integration`. The demo does
 not rebuild the queue with new evidence on screen.
