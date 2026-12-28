@@ -12,7 +12,7 @@
 | Current-release benchmark state | [`GET /api/lab`](https://queueproof.vercel.app/api/lab) |
 | Human-readable results | [Proof tests](https://queueproof.vercel.app/benchmarks) |
 | Canonical product | <https://queueproof.vercel.app> |
-| Repository | <https://github.com/vaibhav4046/queueproof> — **PUBLICATION PENDING** |
+| Repository | <https://github.com/vaibhav4046/queueproof> (public; GitHub API, 2026-12-28) |
 | Video | **PENDING** |
 
 The release is identifiable only when `health.release.commitSha` is present and the target is
@@ -99,7 +99,7 @@ They are deliberately not frozen in this document.
 | Connector minimum | At least three ready providers with attributable receipts |
 | CI and build | All required checks pass for the submitted commit |
 | MCP | Authenticated client smoke test recorded if claimed in the demo |
-| Repository access | **PENDING** until a signed-out browser can open it |
+| Repository access | Public (GitHub API reports `private: false`, 2026-12-28) |
 | Video URL | **PENDING** |
 
-Do not mark this release signed off while either publication gate remains pending.
+Do not mark this release signed off while the video gate remains pending.

@@ -2,7 +2,7 @@
 
 **Know what needs attention, with the evidence attached.**
 
-[![CI](https://github.com/vaibhav4046/queueproof/actions/workflows/ci.yml/badge.svg?branch=gap-proof-2)](https://github.com/vaibhav4046/queueproof/actions/workflows/ci.yml)
+[![CI](https://github.com/vaibhav4046/queueproof/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vaibhav4046/queueproof/actions/workflows/ci.yml)
 
 > 🏆 **Winner - HydraDB x Connectors Hackathon.**
 
@@ -11,7 +11,8 @@
 A team's answer to "what do I do first today, and why?" is spread across chat, issue tracker,
 code host and mail. Those sources disagree. A list is only usable if each line opens to the
 record it came from, if it does not change without cause, and if it says when something is
-missing.
+missing. The user in mind is a person in a small software team who has to choose the next task.
+No outside user has tried it.
 
 QueueProof reads that evidence through HydraDB, ranks the work with fixed rules, and shows the
 proof next to each task. It writes to another system only after a person approves the exact
@@ -25,7 +26,7 @@ All records and both providers (HydraDB and Linear) are **simulated**. No accoun
 needed. You need Node.js 22.13 or newer, pnpm 10.33 and Google Chrome.
 
 ```bash
-git clone -b gap-proof-2 https://github.com/vaibhav4046/queueproof && cd queueproof && corepack enable && pnpm install --frozen-lockfile && pnpm demo:simulated
+git clone https://github.com/vaibhav4046/queueproof && cd queueproof && corepack enable && pnpm install --frozen-lockfile && pnpm demo:simulated
 ```
 
 The first run builds the app. Then it prints an address and a key for that run only, and serves
@@ -267,9 +268,11 @@ claims — and the only path back out to a provider runs through the approval bo
 Read [the architecture](docs/ARCHITECTURE.md) and [security model](docs/SECURITY.md) for the
 data flow and trust boundaries.
 
-## Judge path
+## Routes
 
-The product has real, shareable routes rather than hash-only panels:
+The hosted app needs sign-in. Signed out, every page below except `/method` shows the sign-in
+screen (checked with GET requests on 2026-12-28). `pnpm demo:simulated` runs the screens locally
+with simulated data.
 
 | Route | Purpose |
 | --- | --- |
@@ -280,10 +283,11 @@ The product has real, shareable routes rather than hash-only panels:
 | [`/replay`](https://queueproof.vercel.app/replay) | **History** — revisit questions and replay stored benchmark artifacts |
 | [`/approvals`](https://queueproof.vercel.app/approvals) | **Review actions** — inspect proposed writes before execution |
 | [`/developer`](https://queueproof.vercel.app/developer) | **Connect AI** — configure MCP clients and inspect the integration contract |
-| [`/method`](https://queueproof.vercel.app/method) | Read the evaluation and trust methodology |
+| [`/method`](https://queueproof.vercel.app/method) | Read the evaluation and trust methodology (no sign-in) |
 
-Start with **Ask**, open a citation receipt, then inspect the same source under **Sources**.
-The **Proof tests** page publishes failures as `REVIEW`; it does not relabel them as passes.
+After sign-in, start with **Ask**, open a citation receipt, then inspect the same source under
+**Sources**. The **Proof tests** page publishes failures as `REVIEW`; it does not relabel them as
+passes.
 
 ## What is implemented
 
@@ -304,8 +308,8 @@ The **Proof tests** page publishes failures as `REVIEW`; it does not relabel the
 
 QueueProof never carries benchmark numbers forward from an older deployment. The running
 release identifies itself at [`/api/health/live`](https://queueproof.vercel.app/api/health/live),
-and [`/api/lab`](https://queueproof.vercel.app/api/lab) publishes results only when an artifact
-is verified against that exact commit SHA.
+and `/api/lab` publishes results only when an artifact is verified against that exact commit
+SHA. `/api/lab` needs sign-in: a signed-out request gets 401.
 
 A result is submission-safe only when all of these are true:
 
@@ -317,8 +321,8 @@ A result is submission-safe only when all of these are true:
 
 If a current-release artifact is missing, the product says
 `awaiting_current_release_measurement` instead of displaying a historical score. Judges and
-recorders should read exact pass counts, fact recall, latency, calls, and weighted units from
-**Proof tests** on the deployed release. `REVIEW` remains a failed strict requirement.
+recorders with an account should read exact pass counts, fact recall, latency, calls, and
+weighted units from **Proof tests** on the deployed release. `REVIEW` remains a failed strict requirement.
 
 The deterministic router suite is intentionally separate from live retrieval. Weighted units
 compare relative query work; they are not dollars. See [connector proof](docs/CONNECTOR_PROOF.md),
@@ -327,7 +331,9 @@ compare relative query work; they are not dollars. See [connector proof](docs/CO
 
 ## Public and owner boundaries
 
-The public deployment remains a shared, read-oriented judge workspace. Visitors can inspect
+**Public access is off on the hosted deployment.** An anonymous visitor cannot read receipts,
+ask questions or open the queue. When an operator turns public access on
+(`QUEUEPROOF_PUBLIC_ACCESS=true`), visitors share one read-oriented workspace: they can inspect
 receipts, ask bounded questions, and review queue packets. **Sign in** and **Create account** use
 the branded Supabase magic-link flow; each external subject is provisioned a deterministic private QueueProof workspace whose
 sources, documents, receipts, queue, and MCP clients are isolated from every other account.
@@ -446,6 +452,7 @@ Then:
 pnpm scorecard            # the offline scores above
 pnpm test:integration     # API over HTTP on the built app; set QP_LIBSQL_URL for a libSQL server
 pnpm test:flow            # browser flow, every screen state, keyboard and pointer; needs Chrome
+pnpm loadtest             # load test of a LOCAL server; see "Load test" below
 pnpm check:linear         # our Linear requests against the real API, no login; needs network
 pnpm screenshots          # take the pictures in this file again
 ```
@@ -473,6 +480,18 @@ pnpm benchmark:pdf -- --url https://queueproof.vercel.app
 The deterministic router benchmark is not presented as live-retrieval accuracy. Replay frames
 are stored artifacts, not newly executed runs. Relative query units are not converted into
 invented dollar costs.
+
+### Load test
+
+**UNVERIFIED: no load test has been run yet, so this README makes no speed or scale claim.**
+`scripts/load-test.mjs` uses [autocannon](https://github.com/mcollina/autocannon) against the
+built app on your own machine, with simulated providers and a temporary SQLite file. It prints
+requests per second, p95 latency, error rate, machine size and data size. It starts its own local
+server and takes no address, so it cannot be aimed at the hosted site.
+
+```bash
+pnpm build && pnpm loadtest
+```
 
 ## Evidence index
 

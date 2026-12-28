@@ -1,6 +1,6 @@
 {
   "name": "queueproof",
-  "description": "Cross-source evidence search over Slack, Gmail, Linear, GitHub, and files. Every claim is cited; conflicting sources are surfaced as contradiction receipts.",
+  "description": "Cross-source evidence search over Slack, Gmail, Linear, GitHub, and files. Every claim is cited; conflicting sources are surfaced as contradiction receipts. The public demo endpoint is switched off at present, so this server does not connect.",
   "version": "1.0.0",
   "author": {
     "name": "Vaibhav Lalwani",

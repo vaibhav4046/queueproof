@@ -40,7 +40,7 @@ override these sources.
 - [ ] Typecheck, lint, tests, router benchmark, build, E2E, and deployment checks pass for the
       submitted commit.
 - [ ] An authenticated MCP client smoke test is recorded before a named client is claimed.
-- [ ] The GitHub repository opens in a signed-out browser. **PENDING**
+- [x] The GitHub repository is public (GitHub API, 2026-12-28).
 - [ ] The final 60-second video is public and linked. **PENDING**
 
 ## Judge path

@@ -157,3 +157,81 @@ of those 9 answers did not hold the fact anyway. One number was not enough to de
 
 (b) A helper says "I will not repeat that" nine times. Eight of those were wrong sentences, so you
 lost only one good one.
+
+---
+
+# Learn: the proof-fix branch
+
+Each part is told twice: first like you are five, then like an AI engineer.
+
+## 15. The missing folder (`lib/server/d1-compat.ts`, `createParentFolder`)
+
+**Like you are five.** You want to put a drawing in a drawer. The drawing paper can be made, but
+nobody built the drawer. So the program now builds the drawer first.
+
+**AI engineer.** SQLite creates a database file, not its parent folder. `.env.example` points at
+`.data/queueproof.db` and `.data` is not in git, so a fresh clone failed with `unable to open
+database file`. `mkdirSync(dirname(path), { recursive: true })` runs before the open. It does
+nothing if the folder exists, so there is no "check, then create" race. If it fails, only the
+error code goes into the detail string, because `/api/health/dependencies` shows that string
+without sign-in.
+
+**Why this and not another way.** A `mkdir` line in the README works only for people who read it.
+A `postinstall` script knows the default path, not the path that you configured.
+
+## 16. Warnings in developer tools (`package.json`, `pnpm-workspace.yaml`)
+
+**Like you are five.** Some of your tools had a broken lock. Customers never touch those tools,
+but you do, on your own computer. You change the lock anyway.
+
+**AI engineer.** CI runs `pnpm audit --prod`, so it did not see three critical advisories in
+`react-server-dom-webpack`, `vite` and `cross-spawn`. The first two are direct dependencies.
+`react`, `react-dom` and `react-server-dom-webpack` move together to 19.2.9, because the last one
+requires that React version. `cross-spawn` comes in through `eslint`, so a pnpm override sets it.
+The full audit still lists 21 high advisories in developer tools.
+
+**Why an override and not waiting.** The parent package had not moved. The cost: an override is a
+version that the parent did not choose, so it must be removed when the parent catches up.
+
+## 17. Load test (`scripts/load-test.mjs`)
+
+**Like you are five.** Many children knock on your door at once. You count how many you answer in
+a second, how long the slow ones wait, and how often you answer wrongly.
+
+**AI engineer.** The script starts the built app with fake providers on this machine, signs in,
+builds four queues, and calls three paths with `autocannon`. A response with the wrong status
+counts as an error, so the anonymous path passes only if it gets 401. It prints the machine and
+the data size, because a number without them means nothing. `autocannon` reports p90 and p97.5
+but not p95, so the script keeps every response time and sorts them.
+
+**Why autocannon and not k6.** It installs with `pnpm` and reuses `integration/stack.mjs` in the
+same Node process. k6 has better thresholds and scenarios, but it is a separate program.
+
+## Ten interview questions
+
+1. **Why did a fresh clone fail when tests passed?** The tests used `:memory:` or made the folder
+   first. No test used a path with a missing folder.
+2. **Why not `existsSync` and then `mkdirSync`?** It is two steps, and another process can act
+   between them. `recursive: true` is one call that accepts an existing folder.
+3. **Why hide the path in the error?** An anonymous health route shows the text. A server path
+   helps an attacker and helps no visitor.
+4. **Why `process.getBuiltinModule` and not `import`?** The bundler cannot rewrite it. The code
+   comment records that `createRequire` became `void 0` under webpack and turned storage off.
+5. **Which storage wins if both are set, and why?** Hosted libSQL. A deployment must never fall
+   back to a local file without saying so.
+6. **Your CI audit was green. How were there critical advisories?** It audits production
+   dependencies only. These were developer dependencies, which still run on laptops and in CI.
+7. **What is the risk of a pnpm override?** The parent was not tested with that version. Lint,
+   tests and build are the check here.
+8. **Why is p95 better than the average?** The average hides a slow tail. p95 says that 95 of
+   100 requests were at least this fast.
+9. **Why does a load test check an anonymous request?** A server can be fast and wrong. The check
+   shows that access control holds while requests arrive in parallel.
+10. **Why not load test the hosted app?** It is a live shared service with limits and costs, and
+    the result would mostly measure the network.
+
+## One change for you
+
+Add `--max-p95 <ms>` to `scripts/load-test.mjs`: after the table, set `process.exitCode = 1` when
+any path is slower than the limit, and print which one. Run it once with a limit of 1 ms to see
+it fail. Then you can say what your limit is and why.
