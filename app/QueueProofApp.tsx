@@ -739,7 +739,7 @@ export default function QueueProofApp({
             <Icon size={17} aria-hidden="true" /><span>{mobileLabel}</span>
           </Link>
         ))}
-        <button type="button" aria-label="Open all product pages" onClick={() => { setCommandQuery(""); setCommandOpen(true); }}><MoreHorizontal size={18} aria-hidden="true" /><span>More</span></button>
+        <button type="button" aria-label="More: open all product pages" onClick={() => { setCommandQuery(""); setCommandOpen(true); }}><MoreHorizontal size={18} aria-hidden="true" /><span>More</span></button>
       </nav>
 
       <div className="app-workspace">
@@ -928,7 +928,7 @@ function BootError({
   onRetry: () => void;
 }) {
   return (
-    <div className="onboarding-screen">
+    <main id="main-content" className="onboarding-screen">
       <div className="onboarding-card">
         <span className="step-code">ERROR</span>
         <CircleAlert size={30} />
@@ -945,7 +945,7 @@ function BootError({
           View diagnostics <ExternalLink size={13} />
         </a>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -986,7 +986,7 @@ function SignIn({
 
   if (!signInConfigured) {
     return (
-      <div className="onboarding-screen">
+      <main id="main-content" className="onboarding-screen">
         <div className="onboarding-card">
           <span className="step-code">SETUP / 01</span>
           <KeyRound size={30} />
@@ -1002,12 +1002,12 @@ function SignIn({
             View diagnostics <ArrowRight size={15} />
           </a>
         </div>
-      </div>
+      </main>
     );
   }
 
   return (
-    <div className="onboarding-screen">
+    <main id="main-content" className="onboarding-screen">
       <div className="onboarding-art">
         <Image src="/queueproof-sentinel.webp" alt="QueueProof sentinel" fill priority />
       </div>
@@ -1052,7 +1052,7 @@ function SignIn({
           </form>
         </details>}
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -1066,7 +1066,7 @@ function SignIn({
  */
 function StorageNotConfigured({ detail }: { detail?: string }) {
   return (
-    <div className="onboarding-screen">
+    <main id="main-content" className="onboarding-screen">
       <div className="onboarding-art">
         <Image src="/queueproof-sentinel.webp" alt="QueueProof sentinel" fill priority />
       </div>
@@ -1094,7 +1094,7 @@ function StorageNotConfigured({ detail }: { detail?: string }) {
           View storage diagnostics <ArrowRight size={15} />
         </a>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -1109,23 +1109,23 @@ function WorkspaceSetup({ onDone }: { onDone: () => Promise<WorkspaceView> }) {
     finally { setBusy(false); }
   }
   return (
-    <div className="onboarding-screen">
+    <main id="main-content" className="onboarding-screen">
       <div className="onboarding-art"><Image src="/queueproof-sentinel.webp" alt="QueueProof sentinel" fill priority /></div>
       <form className="onboarding-card" onSubmit={submit}>
         <span className="step-code">INITIALIZE / 01</span><ShieldCheck size={30} />
         <h1>Create your workspace.</h1>
         <p>One private place for your connected sources, daily priorities, answer history, and AI access.</p>
-        <label>Workspace name<input value={name} onChange={(event) => setName(event.target.value)} minLength={2} maxLength={80} autoFocus /></label>
+        <label>Workspace name<input value={name} onChange={(event) => setName(event.target.value)} minLength={2} maxLength={80} spellCheck={false} autoFocus /></label>
         {error && <div className="inline-error"><CircleAlert size={14} />{error}</div>}
         <button className="primary-button" disabled={busy}>{busy ? <LoaderCircle className="spin" size={15} /> : <ArrowRight size={15} />} Create workspace</button>
       </form>
-    </div>
+    </main>
   );
 }
 
 function PublicWorkspaceUnavailable() {
   return (
-    <div className="onboarding-screen">
+    <main id="main-content" className="onboarding-screen">
       <div className="onboarding-art"><Image src="/queueproof-sentinel.webp" alt="QueueProof sentinel" fill priority /></div>
       <div className="onboarding-card" role="alert">
         <span className="step-code">PUBLIC / FAIL CLOSED</span><LockKeyhole size={30} />
@@ -1134,7 +1134,7 @@ function PublicWorkspaceUnavailable() {
         <p className="muted">The deployment owner must set <code>QUEUEPROOF_PUBLIC_WORKSPACE_ID</code>, grant <code>user:public-access</code> explicit membership in that shared workspace, and redeploy.</p>
         <button className="primary-button" onClick={() => window.location.reload()}><RefreshCw size={14} /> Retry resolution</button>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -1495,7 +1495,7 @@ function AskScreen({ workspaceId, verified, connectorsLoaded, onOpenSources, onO
 
       {!result && !busy && <>
         {verifiedCount > 0 && <div className="prompt-shelf" aria-label="Start an investigation">
-          {starterPrompts.map(({ label, prompt }) => <button key={label} disabled={!connectorsLoaded || !verifiedCount} onClick={() => { setQuestion(prompt); void run(prompt); }} aria-label={`${label}: ${prompt}`}><span>{label}</span><small>{prompt}</small><ArrowRight size={13} /></button>)}
+          {starterPrompts.map(({ label, prompt }) => <button key={label} disabled={!connectorsLoaded || !verifiedCount} onClick={() => { setQuestion(prompt); void run(prompt); }}><span>{label}</span><small>{prompt}</small><ArrowRight size={13} /></button>)}
         </div>}
         <div className="proof-trustline" aria-label="QueueProof safeguards">
           <span><CircleCheck size={14} /> Inspect the receipt behind every claim</span>
@@ -1672,10 +1672,10 @@ function EvidenceCard({ evidence, index }: { evidence: Evidence; index: number }
 }
 
 function EvidenceReceiptDialog({ evidence, index, onClose }: { evidence: Evidence; index: number; onClose: () => void }) {
-  const dialogRef = useDialogBehavior<HTMLElement>(true, onClose);
+  const dialogRef = useDialogBehavior<HTMLDivElement>(true, onClose);
   const browserSafe = evidence.url?.startsWith("https://") || evidence.url?.startsWith("http://");
   const receiptId = evidence.id ?? evidence.sourceId ?? evidence.externalId ?? "unavailable";
-  return <div className="drawer-layer" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><aside ref={dialogRef} className="source-preview" role="dialog" aria-modal="true" aria-labelledby={`evidence-receipt-title-${index}`} tabIndex={-1}><button type="button" className="modal-close" data-dialog-initial aria-label="Close evidence receipt" onClick={onClose}><X size={16} /></button><span className="eyebrow"><ProviderIcon provider={evidence.provider} /> {evidence.provider} receipt [{index + 1}]</span><h2 id={`evidence-receipt-title-${index}`}>{evidence.title}</h2><blockquote>{evidence.excerpt}</blockquote><div className="source-receipt-grid"><span><small>RECEIPT ID</small><code>{receiptId}</code></span><span><small>SOURCE TIME</small><strong>{dateLabel(evidence.timestamp)}</strong></span><span><small>INGESTED</small><strong>{dateLabel(evidence.ingestionTimestamp)}</strong></span><span><small>AUTHORITY</small><strong>{evidence.authority ?? "Indexed source"}</strong></span></div><div className="drawer-actions"><button type="button" className="secondary-button" onClick={() => void navigator.clipboard.writeText(String(receiptId))}><Clipboard size={14} /> Copy receipt ID</button>{browserSafe && <a className="primary-button" href={evidence.url!} target="_blank" rel="noreferrer">Open provider source <ExternalLink size={13} /></a>}</div></aside></div>;
+  return <div className="drawer-layer" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><div ref={dialogRef} className="source-preview" role="dialog" aria-modal="true" aria-labelledby={`evidence-receipt-title-${index}`} tabIndex={-1}><button type="button" className="modal-close" data-dialog-initial aria-label="Close evidence receipt" onClick={onClose}><X size={16} /></button><span className="eyebrow"><ProviderIcon provider={evidence.provider} /> {evidence.provider} receipt [{index + 1}]</span><h2 id={`evidence-receipt-title-${index}`}>{evidence.title}</h2><blockquote>{evidence.excerpt}</blockquote><div className="source-receipt-grid"><span><small>RECEIPT ID</small><code>{receiptId}</code></span><span><small>SOURCE TIME</small><strong>{dateLabel(evidence.timestamp)}</strong></span><span><small>INGESTED</small><strong>{dateLabel(evidence.ingestionTimestamp)}</strong></span><span><small>AUTHORITY</small><strong>{evidence.authority ?? "Indexed source"}</strong></span></div><div className="drawer-actions"><button type="button" className="secondary-button" onClick={() => void navigator.clipboard.writeText(String(receiptId))}><Clipboard size={14} /> Copy receipt ID</button>{browserSafe && <a className="primary-button" href={evidence.url!} target="_blank" rel="noreferrer">Open provider source <ExternalLink size={13} /></a>}</div></div></div>;
 }
 
 type ConnectAllOutcome = {
@@ -1886,7 +1886,7 @@ function SourcesScreen({ workspace, connectors, reloadWorkspace, reloadConnector
         <span><FileCheck2 size={14} /><strong>{indexedFileCount}</strong> files</span>
         <small>Only verified sources support answers.</small>
       </div>
-      {connectors.length ? <div className="connector-list">{[...connectors].sort((a, b) => Number(b.state === "data_verified") - Number(a.state === "data_verified")).map((connector) => <article className={`connector-row ${connector.state === "data_verified" ? "ready" : "needs-attention"}`} data-provider={connector.provider} key={connector.id}><span className="provider-glyph large"><ProviderIcon provider={connector.provider} size={19} /></span><div className="connector-identity"><strong>{connector.name}</strong><span>{connector.provider}{!readOnly && connector.database ? ` · ${connector.database}${connector.collection ? ` / ${connector.collection}` : ""}` : ""}</span></div><div className="connector-state"><span className={connector.state === "data_verified" ? "status-orb live" : connector.state.includes("sync") ? "status-orb indexing" : "status-orb"} /><strong>{connector.state === "data_verified" ? "Verified" : "Needs reconnecting"}</strong><small>{connector.state === "data_verified" ? `${connector.canaryResultCount ?? 0} ${connector.canaryResultCount === 1 ? "item" : "items"} · proven ${dateLabel(connector.verifiedAt ?? connector.lastSuccessfulSyncAt)}` : "Kept out of answers until it works"}</small></div>{connector.state === "data_verified" ? <button className="secondary-button" aria-label={`View proof for ${connector.name}`} onClick={(event) => void connectorAction(connector, event.currentTarget)} disabled={busy === connector.id}>{busy === connector.id ? <LoaderCircle className="spin" size={14} /> : <Eye size={14} />}Details</button> : readOnly ? null : <button className="secondary-button" onClick={(event) => void connectorAction(connector, event.currentTarget)} disabled={busy === connector.id}>{busy === connector.id ? <LoaderCircle className="spin" size={14} /> : connector.state === "connector_created" || connector.state === "resources_discovered" ? <Search size={14} /> : <RefreshCw size={14} />}{connector.state === "connector_created" || connector.state === "resources_discovered" ? "Choose scope" : connector.state === "resources_selected" ? "Start sync" : "Reconnect"}</button>}</article>)}</div> : <div className="empty-source"><Unplug size={28} /><div><h2>No source connected yet.</h2><p>Add Slack, Gmail, Linear, or another source from the live catalogue.</p></div>{!readOnly && <button className="primary-button" onClick={() => setSetupOpen(true)}><Link2 size={15} /> Add first source</button>}</div>}
+      {connectors.length ? <div className="connector-list">{[...connectors].sort((a, b) => Number(b.state === "data_verified") - Number(a.state === "data_verified")).map((connector) => <article className={`connector-row ${connector.state === "data_verified" ? "ready" : "needs-attention"}`} data-provider={connector.provider} key={connector.id}><span className="provider-glyph large"><ProviderIcon provider={connector.provider} size={19} /></span><div className="connector-identity"><strong>{connector.name}</strong><span>{connector.provider}{!readOnly && connector.database ? ` · ${connector.database}${connector.collection ? ` / ${connector.collection}` : ""}` : ""}</span></div><div className="connector-state"><span className={connector.state === "data_verified" ? "status-orb live" : connector.state.includes("sync") ? "status-orb indexing" : "status-orb"} /><strong>{connector.state === "data_verified" ? "Verified" : "Needs reconnecting"}</strong><small>{connector.state === "data_verified" ? `${connector.canaryResultCount ?? 0} ${connector.canaryResultCount === 1 ? "item" : "items"} · proven ${dateLabel(connector.verifiedAt ?? connector.lastSuccessfulSyncAt)}` : "Kept out of answers until it works"}</small></div>{connector.state === "data_verified" ? <button className="secondary-button" aria-label={`Details: View proof for ${connector.name}`} onClick={(event) => void connectorAction(connector, event.currentTarget)} disabled={busy === connector.id}>{busy === connector.id ? <LoaderCircle className="spin" size={14} /> : <Eye size={14} />}Details</button> : readOnly ? null : <button className="secondary-button" onClick={(event) => void connectorAction(connector, event.currentTarget)} disabled={busy === connector.id}>{busy === connector.id ? <LoaderCircle className="spin" size={14} /> : connector.state === "connector_created" || connector.state === "resources_discovered" ? <Search size={14} /> : <RefreshCw size={14} />}{connector.state === "connector_created" || connector.state === "resources_discovered" ? "Choose scope" : connector.state === "resources_selected" ? "Start sync" : "Reconnect"}</button>}</article>)}</div> : <div className="empty-source"><Unplug size={28} /><div><h2>No source connected yet.</h2><p>Add Slack, Gmail, Linear, or another source from the live catalogue.</p></div>{!readOnly && <button className="primary-button" onClick={() => setSetupOpen(true)}><Link2 size={15} /> Add first source</button>}</div>}
       <DocumentsPanel initialDocuments={workspace.evidence.documents} databases={[...new Set(connectors.map((item) => item.database).filter((item): item is string => Boolean(item)))]}
         setError={setError} setNotice={setNotice} readOnly={readOnly} />
       <EvidenceGraphPanel setError={setError} />
@@ -2251,7 +2251,7 @@ function SourceSetup({ onClose, onDone, setError }: { onClose: () => void; onDon
     catch (reason) { setError(reason instanceof Error ? reason.message : "Connector creation failed."); }
     finally { setBusy(false); }
   }
-  return <div className="modal-layer" role="presentation"><form ref={dialogRef} className="modal-card source-modal" role="dialog" aria-modal="true" aria-labelledby="source-setup-title" tabIndex={-1} onSubmit={submit}><button type="button" className="modal-close" data-dialog-initial aria-label="Close source setup" onClick={onClose}><X size={16} /></button><span className="eyebrow"><Plus size={13} /> New evidence source</span><h2 id="source-setup-title">Connect from the live catalogue.</h2><p>QueueProof renders this form from HydraDB’s current provider contract. It never guesses provider credentials.</p>{busy && !providers.length ? <div className="modal-loading" role="status"><LoaderCircle className="spin" /> Hydrating provider contracts…</div> : <div className="setup-form"><label>Provider<select value={providerId} onChange={(event) => { const nextId = event.target.value; const nextProvider = providers.find((item) => item.id === nextId); setProviderId(nextId); setAuthType(providerAuthChoices(nextProvider?.authTypes)[0]?.id ?? ""); setCredentials({}); }} required>{providers.filter((item) => item.available).map((item) => <option key={item.id} value={item.id}>{item.name} · {item.supportClass}</option>)}</select></label>{authChoices.length > 0 && <label>Connection method <small>HydraDB-hosted OAuth is preferred when available</small><select value={authType} onChange={(event) => setAuthType(event.target.value)} required>{authChoices.map((choice) => <option key={choice.id} value={choice.id}>{choice.label}</option>)}</select></label>}<div className="two-cols"><label>HydraDB database<select value={database} onChange={(event) => setDatabase(event.target.value)} required><option value="" disabled>Select database</option>{databases.map((item) => <option key={item} value={item}>{item}</option>)}</select></label><label>Collection <small>optional isolation</small><input value={collection} onChange={(event) => setCollection(event.target.value)} placeholder="team-work" /></label></div>{!databases.length && <div className="database-create"><input value={newDatabase} onChange={(event) => setNewDatabase(event.target.value)} placeholder="Create database name" aria-label="Create database name" /><button type="button" className="secondary-button" onClick={() => void createDatabase()}>Create</button></div>}<label>Provider account scope <small>recommended for multi-account safety</small><input value={accountScope} onChange={(event) => setAccountScope(event.target.value)} placeholder="workspace / org / account identifier" /></label><div className="credential-grid">{selected?.credentialFields.map((field) => <label key={field.name}>{field.title || field.name}{field.required && <b> required</b>}{field.enum?.length ? <select value={credentials[field.name] ?? ""} onChange={(event) => setCredentials((current) => ({ ...current, [field.name]: event.target.value }))} required={field.required}><option value="">Select</option>{field.enum.map((value) => <option key={value} value={value}>{value}</option>)}</select> : <input type={field.format === "password" || /token|secret|password|key/i.test(field.name) ? "password" : "text"} value={credentials[field.name] ?? ""} onChange={(event) => setCredentials((current) => ({ ...current, [field.name]: event.target.value }))} required={field.required} autoComplete="off" />}{field.description && <small>{field.description}</small>}</label>)}</div>{selected && !selected.credentialFields.length && <div className="inline-warning"><CircleAlert size={14} />This provider contract exposes no credential fields. QueueProof will submit no credentials only if HydraDB marks that valid.</div>}<button className="primary-button" disabled={busy || !database || !selected}>{busy ? <LoaderCircle className="spin" size={15} /> : <ArrowRight size={15} />} Create connector</button></div>}</form></div>;
+  return <div className="modal-layer" role="dialog" aria-modal="true" aria-labelledby="source-setup-title"><form ref={dialogRef} className="modal-card source-modal" tabIndex={-1} onSubmit={submit}><button type="button" className="modal-close" data-dialog-initial aria-label="Close source setup" onClick={onClose}><X size={16} /></button><span className="eyebrow"><Plus size={13} /> New evidence source</span><h2 id="source-setup-title">Connect from the live catalogue.</h2><p>QueueProof renders this form from HydraDB’s current provider contract. It never guesses provider credentials.</p>{busy && !providers.length ? <div className="modal-loading" role="status"><LoaderCircle className="spin" /> Hydrating provider contracts…</div> : <div className="setup-form"><label>Provider<select value={providerId} onChange={(event) => { const nextId = event.target.value; const nextProvider = providers.find((item) => item.id === nextId); setProviderId(nextId); setAuthType(providerAuthChoices(nextProvider?.authTypes)[0]?.id ?? ""); setCredentials({}); }} required>{providers.filter((item) => item.available).map((item) => <option key={item.id} value={item.id}>{item.name} · {item.supportClass}</option>)}</select></label>{authChoices.length > 0 && <label>Connection method <small>HydraDB-hosted OAuth is preferred when available</small><select value={authType} onChange={(event) => setAuthType(event.target.value)} required>{authChoices.map((choice) => <option key={choice.id} value={choice.id}>{choice.label}</option>)}</select></label>}<div className="two-cols"><label>HydraDB database<select value={database} onChange={(event) => setDatabase(event.target.value)} required><option value="" disabled>Select database</option>{databases.map((item) => <option key={item} value={item}>{item}</option>)}</select></label><label>Collection <small>optional isolation</small><input value={collection} onChange={(event) => setCollection(event.target.value)} placeholder="team-work" /></label></div>{!databases.length && <div className="database-create"><input value={newDatabase} onChange={(event) => setNewDatabase(event.target.value)} placeholder="Create database name" aria-label="Create database name" /><button type="button" className="secondary-button" onClick={() => void createDatabase()}>Create</button></div>}<label>Provider account scope <small>recommended for multi-account safety</small><input value={accountScope} onChange={(event) => setAccountScope(event.target.value)} placeholder="workspace / org / account identifier" /></label><div className="credential-grid">{selected?.credentialFields.map((field) => <label key={field.name}>{field.title || field.name}{field.required && <b> required</b>}{field.enum?.length ? <select value={credentials[field.name] ?? ""} onChange={(event) => setCredentials((current) => ({ ...current, [field.name]: event.target.value }))} required={field.required}><option value="">Select</option>{field.enum.map((value) => <option key={value} value={value}>{value}</option>)}</select> : <input type={field.format === "password" || /token|secret|password|key/i.test(field.name) ? "password" : "text"} value={credentials[field.name] ?? ""} onChange={(event) => setCredentials((current) => ({ ...current, [field.name]: event.target.value }))} required={field.required} autoComplete="off" />}{field.description && <small>{field.description}</small>}</label>)}</div>{selected && !selected.credentialFields.length && <div className="inline-warning"><CircleAlert size={14} />This provider contract exposes no credential fields. QueueProof will submit no credentials only if HydraDB marks that valid.</div>}<button className="primary-button" disabled={busy || !database || !selected}>{busy ? <LoaderCircle className="spin" size={15} /> : <ArrowRight size={15} />} Create connector</button></div>}</form></div>;
 }
 
 function ProofModal({ data, returnFocusRef, onClose, onConfigured, setError }: { data: Record<string, unknown>; returnFocusRef?: { readonly current: HTMLElement | null }; onClose: () => void; onConfigured: () => Promise<void>; setError: (value: string) => void }) {
@@ -2274,7 +2274,7 @@ function ProofModal({ data, returnFocusRef, onClose, onConfigured, setError }: {
   }
   return (
     <div className="modal-layer source-proof-layer" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <aside ref={dialogRef} className="modal-card proof-modal source-proof-sheet" role="dialog" aria-modal="true" aria-labelledby="connection-proof-title" tabIndex={-1}>
+      <div ref={dialogRef} className="modal-card proof-modal source-proof-sheet" role="dialog" aria-modal="true" aria-labelledby="connection-proof-title" tabIndex={-1}>
         <button type="button" className="modal-close" data-dialog-initial aria-label="Close connection details" onClick={onClose}><X size={16} /></button>
         <span className="provider-glyph proof-provider"><ProviderIcon provider={connector?.provider ?? "file"} size={20} /></span>
         <span className="eyebrow">Connection details</span>
@@ -2295,7 +2295,7 @@ function ProofModal({ data, returnFocusRef, onClose, onConfigured, setError }: {
           <div className="resource-picker">{resources.map((resource) => <label key={resource.id}><input type="checkbox" checked={selected.includes(resource.id)} onChange={(event) => setSelected((current) => event.target.checked ? [...current, resource.id] : current.filter((id) => id !== resource.id))} /><span><strong>{resource.name}</strong><small>{resource.resourceType}</small></span><Check size={14} /></label>)}</div>
           <button type="button" className="primary-button" disabled={!selected.length || busy} onClick={() => void configure()}>{busy ? <LoaderCircle className="spin" size={15} /> : <Zap size={15} />} Save and start sync</button>
         </>}
-      </aside>
+      </div>
     </div>
   );
 }
@@ -2405,7 +2405,7 @@ function ApprovalsScreen({ seedPacket, onSeedUsed, setError, setNotice, readOnly
       }) : <div className="honest-empty"><ShieldCheck size={24} /><div><strong>Nothing needs approval.</strong><p>Prepare a change here, or send one from a task brief.</p></div></div>}
     </div>
 
-    {composerOpen && <div className="modal-layer" role="presentation"><form ref={composerDialogRef} className="modal-card action-composer" role="dialog" aria-modal="true" aria-labelledby="proposal-composer-title" tabIndex={-1} onSubmit={createProposal}><button type="button" className="modal-close" data-dialog-initial onClick={closeComposer} aria-label="Close proposal"><X size={16} /></button><span className="eyebrow"><Plus size={13} /> Linear issue draft</span><h2 id="proposal-composer-title">Prepare a Linear issue.</h2><p>This saves a draft for review. Nothing is sent to Linear until the owner approves the exact change.</p><div className="setup-form"><label>What should change?<textarea value={summary} onChange={(event) => setSummary(event.target.value)} required maxLength={4000} /></label><div className="two-cols"><label>Owner <small>optional</small><input value={owner} onChange={(event) => setOwner(event.target.value)} /></label><label>Deadline <small>optional</small><input value={deadline} onChange={(event) => setDeadline(event.target.value)} /></label></div><label>Evidence receipt IDs<textarea value={evidenceIds} onChange={(event) => setEvidenceIds(event.target.value)} placeholder="One source ID per line" required /></label><div className="two-cols"><label>Linear team ID<input value={teamId} onChange={(event) => setTeamId(event.target.value)} placeholder="Required provider team UUID" required /></label><label>Linear project ID <small>optional</small><input value={projectId} onChange={(event) => setProjectId(event.target.value)} /></label></div><button className="primary-button" disabled={busy === "create" || !summary.trim() || !evidenceIds.trim() || !teamId.trim()}>{busy === "create" ? <LoaderCircle className="spin" size={14} /> : <ShieldCheck size={14} />} Save for review</button></div></form></div>}
+    {composerOpen && <div className="modal-layer" role="dialog" aria-modal="true" aria-labelledby="proposal-composer-title"><form ref={composerDialogRef} className="modal-card action-composer" tabIndex={-1} onSubmit={createProposal}><button type="button" className="modal-close" data-dialog-initial onClick={closeComposer} aria-label="Close proposal"><X size={16} /></button><span className="eyebrow"><Plus size={13} /> Linear issue draft</span><h2 id="proposal-composer-title">Prepare a Linear issue.</h2><p>This saves a draft for review. Nothing is sent to Linear until the owner approves the exact change.</p><div className="setup-form"><label>What should change?<textarea value={summary} onChange={(event) => setSummary(event.target.value)} required maxLength={4000} /></label><div className="two-cols"><label>Owner <small>optional</small><input value={owner} onChange={(event) => setOwner(event.target.value)} /></label><label>Deadline <small>optional</small><input value={deadline} onChange={(event) => setDeadline(event.target.value)} /></label></div><label>Evidence receipt IDs<textarea value={evidenceIds} onChange={(event) => setEvidenceIds(event.target.value)} placeholder="One source ID per line" required /></label><div className="two-cols"><label>Linear team ID<input value={teamId} onChange={(event) => setTeamId(event.target.value)} placeholder="Required provider team UUID" required /></label><label>Linear project ID <small>optional</small><input value={projectId} onChange={(event) => setProjectId(event.target.value)} /></label></div><button className="primary-button" disabled={busy === "create" || !summary.trim() || !evidenceIds.trim() || !teamId.trim()}>{busy === "create" ? <LoaderCircle className="spin" size={14} /> : <ShieldCheck size={14} />} Save for review</button></div></form></div>}
 
     {selected && <ApprovalModal proposal={selected} confirmed={confirmed} setConfirmed={setConfirmed}
       busy={busy === selected.id} onApprove={approve} onClose={() => { setSelected(null); setConfirmed(false); }} readOnly={readOnly} />}
@@ -3103,8 +3103,8 @@ function LabScreen({ setError }: { setError: (value: string) => void }) {
 }
 
 function PacketDrawer({ packet, readOnly, onClose, onPropose }: { packet: Packet; readOnly: boolean; onClose: () => void; onPropose: () => void }) {
-  const dialogRef = useDialogBehavior<HTMLElement>(true, onClose);
-  return <div className="drawer-layer" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><aside ref={dialogRef} className="packet-drawer" role="dialog" aria-modal="true" aria-labelledby="execution-packet-title" tabIndex={-1}><button type="button" className="modal-close" data-dialog-initial aria-label="Close task brief" onClick={onClose}><X size={16} /></button><div className="drawer-head"><span className="eyebrow"><FileCheck2 size={13} /> Task brief</span><code>{packet.packet_id}</code><h2 id="execution-packet-title">{packet.task.title}</h2><p>{packet.task.objective}</p></div><div className="drawer-score"><strong>{compactScore(packet.task.priority_score)}</strong><span>{band(packet.task.priority_score)} priority<br />{Math.round(packet.task.confidence * 100)}% confidence</span></div>{packet.score_breakdown && <div className="score-receipt"><div className="list-title"><span><Activity size={14} /> Why it ranks here</span><small>{packet.policy_version}</small></div>{Object.entries(packet.score_breakdown).map(([label, value]) => <span key={label}><small>{label.replace(/([A-Z])/g, " $1")}</small><i style={{ width: `${Math.min(value * 4, 100)}%` }} /><strong>+{compactScore(value)}</strong></span>)}{Object.entries(packet.penalties ?? {}).filter(([, value]) => value > 0).map(([label, value]) => <span className="penalty" key={label}><small>{label.replace(/([A-Z])/g, " $1")}</small><i style={{ width: `${Math.min(value * 4, 100)}%` }} /><strong>−{compactScore(value)}</strong></span>)}{packet.active_formula && <code>{packet.active_formula}</code>}</div>}<PacketSection title="Why now" items={packet.why_now} /><div className="packet-columns"><PacketSection title="Limits" items={packet.constraints} empty="None found" /><PacketSection title="Depends on" items={packet.dependencies} empty="Nothing found" /></div><PacketSection title="Done when" items={packet.acceptance_criteria} /><div className="packet-section"><h3>Source receipts <span>{packet.evidence.length}</span></h3>{packet.evidence.map((item, index) => <EvidenceCard key={item.sourceId ?? index} evidence={item} index={index} />)}</div><WhyAboveSection why={packet.why_above_next} /><PacketSection title="Still missing" items={packet.missing_information} empty="Nothing missing" /><ReceiptHashBlock hash={packet.receipt_hash} /><div className="permission-block"><LockKeyhole size={16} /><div><strong>Agent access</strong><span>Read: {packet.permissions.read.join(", ") || "none"} · Write: {packet.permissions.write.join(", ") || "none"} · Your approval {packet.permissions.approval_required ? "required" : "not required"}</span></div></div><div className="drawer-actions">{readOnly ? <Link className="primary-button" href="/sign-in"><UserRound size={14} /> Sign in to prepare a change</Link> : <button type="button" className="primary-button" onClick={onPropose}><ShieldCheck size={14} /> Send for review</button>}<button type="button" className="secondary-button" onClick={() => void navigator.clipboard.writeText(JSON.stringify(packet, null, 2))}><Clipboard size={14} /> Copy JSON</button></div></aside></div>;
+  const dialogRef = useDialogBehavior<HTMLDivElement>(true, onClose);
+  return <div className="drawer-layer" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><div ref={dialogRef} className="packet-drawer" role="dialog" aria-modal="true" aria-labelledby="execution-packet-title" tabIndex={-1}><button type="button" className="modal-close" data-dialog-initial aria-label="Close task brief" onClick={onClose}><X size={16} /></button><div className="drawer-head"><span className="eyebrow"><FileCheck2 size={13} /> Task brief</span><code>{packet.packet_id}</code><h2 id="execution-packet-title">{packet.task.title}</h2><p>{packet.task.objective}</p></div><div className="drawer-score"><strong>{compactScore(packet.task.priority_score)}</strong><span>{band(packet.task.priority_score)} priority<br />{Math.round(packet.task.confidence * 100)}% confidence</span></div>{packet.score_breakdown && <div className="score-receipt"><div className="list-title"><span><Activity size={14} /> Why it ranks here</span><small>{packet.policy_version}</small></div>{Object.entries(packet.score_breakdown).map(([label, value]) => <span key={label}><small>{label.replace(/([A-Z])/g, " $1")}</small><i style={{ width: `${Math.min(value * 4, 100)}%` }} /><strong>+{compactScore(value)}</strong></span>)}{Object.entries(packet.penalties ?? {}).filter(([, value]) => value > 0).map(([label, value]) => <span className="penalty" key={label}><small>{label.replace(/([A-Z])/g, " $1")}</small><i style={{ width: `${Math.min(value * 4, 100)}%` }} /><strong>−{compactScore(value)}</strong></span>)}{packet.active_formula && <code>{packet.active_formula}</code>}</div>}<PacketSection title="Why now" items={packet.why_now} /><div className="packet-columns"><PacketSection title="Limits" items={packet.constraints} empty="None found" /><PacketSection title="Depends on" items={packet.dependencies} empty="Nothing found" /></div><PacketSection title="Done when" items={packet.acceptance_criteria} /><div className="packet-section"><h3>Source receipts <span>{packet.evidence.length}</span></h3>{packet.evidence.map((item, index) => <EvidenceCard key={item.sourceId ?? index} evidence={item} index={index} />)}</div><WhyAboveSection why={packet.why_above_next} /><PacketSection title="Still missing" items={packet.missing_information} empty="Nothing missing" /><ReceiptHashBlock hash={packet.receipt_hash} /><div className="permission-block"><LockKeyhole size={16} /><div><strong>Agent access</strong><span>Read: {packet.permissions.read.join(", ") || "none"} · Write: {packet.permissions.write.join(", ") || "none"} · Your approval {packet.permissions.approval_required ? "required" : "not required"}</span></div></div><div className="drawer-actions">{readOnly ? <Link className="primary-button" href="/sign-in"><UserRound size={14} /> Sign in to prepare a change</Link> : <button type="button" className="primary-button" onClick={onPropose}><ShieldCheck size={14} /> Send for review</button>}<button type="button" className="secondary-button" onClick={() => void navigator.clipboard.writeText(JSON.stringify(packet, null, 2))}><Clipboard size={14} /> Copy JSON</button></div></div></div>;
 }
 
 /**

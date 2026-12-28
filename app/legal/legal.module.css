@@ -115,7 +115,7 @@
 .sections p + p,
 .sections ul { margin: 12px 0 0; }
 .sections ul { padding-left: 19px; }
-.sections a { color: #ff9a42; text-underline-offset: 3px; }
+.sections a { color: #ff9a42; text-decoration: underline; text-underline-offset: 3px; }
 
 .footer {
   padding-top: 22px;

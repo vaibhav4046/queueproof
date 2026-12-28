@@ -81,7 +81,7 @@ export default function OwnerSignIn() {
   const signedIn = Boolean(state?.actor && !state.actor.publicAccess);
 
   return (
-    <main className={styles.shell}>
+    <main className={styles.shell} id="main-content">
       <section className={styles.card} aria-labelledby="owner-title">
         <Link className={styles.brand} href="/" aria-label="Back to QueueProof">
           <QueueProofLogo />
