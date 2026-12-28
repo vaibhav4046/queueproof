@@ -168,6 +168,31 @@ describe("offline RAG evaluation", () => {
     expect(score.abstained).toBeGreaterThanOrEqual(FLOORS.abstained);
     expect(score.falseAbstentions).toBeLessThanOrEqual(FLOORS.falseAbstentions);
   }, 60_000);
+
+  // A second set, committed before the rule for "what is not stated" was written. It prints
+  // totals only. Reading its misses and then changing the rule would spend the set.
+  it("measures the held-out set", async () => {
+    const heldOut = JSON.parse(
+      readFileSync(new URL("../evals/fixtures/rag-heldout.json", import.meta.url), "utf8"),
+    ) as { answerable: Case[]; unanswerable: string[] };
+    let factsFound = 0;
+    let falseAbstentions = 0;
+    let abstained = 0;
+    for (const item of heldOut.answerable) {
+      const result = await ask(item.q);
+      if (result.validation.status === "abstained") falseAbstentions += 1;
+      if (item.facts.every((fact) => result.answer.toLowerCase().includes(fact.toLowerCase()))) factsFound += 1;
+    }
+    for (const q of heldOut.unanswerable) {
+      if ((await ask(q)).validation.status === "abstained") abstained += 1;
+    }
+    console.log([
+      `HELD-OUT (${heldOut.answerable.length} answerable, ${heldOut.unanswerable.length} unanswerable)`,
+      `  held-out answers with all facts  ${factsFound}/${heldOut.answerable.length}`,
+      `  held-out correct abstention      ${abstained}/${heldOut.unanswerable.length}`,
+      `  held-out false abstention        ${falseAbstentions}/${heldOut.answerable.length}`,
+    ].join("\n"));
+  }, 60_000);
 });
 
 const FLOORS = { recallAt5: 0.97, citationPrecision: 0.459, goldCited: 30, factsFound: 26, abstained: 2, falseAbstentions: 0 };
