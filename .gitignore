@@ -60,3 +60,6 @@ docs/continuity/
 # .NET reporting API
 reporting/**/bin/
 reporting/**/obj/
+
+# Written by the router benchmark. It is a result of a run, not a source file.
+BENCHMARK_REPORT.md

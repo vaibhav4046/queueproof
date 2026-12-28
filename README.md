@@ -201,8 +201,6 @@ graph LR
 - [PROOF.md](PROOF.md): commands and their real output.
 - [reporting/](reporting/README.md): .NET 8 reporting API on SQL Server 2022, with xUnit tests.
 - [docs/CUSTOMER_CASE.md](docs/CUSTOMER_CASE.md): example customer case with spec and runbook.
-- [docs/MCP_SESSION.md](docs/MCP_SESSION.md) and [RELEASE_EVIDENCE.md](RELEASE_EVIDENCE.md):
-  receipts from the earlier release.
 
 ## Architecture
 
@@ -476,16 +474,10 @@ invented dollar costs.
 
 ## Evidence index
 
-- [Canonical release evidence and sign-off](RELEASE_EVIDENCE.md)
-- [Benchmark report](BENCHMARK_REPORT.md)
 - [Evaluation methodology](docs/EVALUATION_METHODOLOGY.md)
 - [Connector proof](docs/CONNECTOR_PROOF.md)
 - [Large-PDF proof](docs/LARGE_PDF_PROOF.md)
 - [Security model](docs/SECURITY.md)
-- [Historical secret-scan receipt (superseded; CI scans each candidate commit)](audit/secret-scan-2026-08-05.md)
-- [Historical dependency receipt (superseded; CI audits the current lockfile)](audit/dependency-audit-2026-08-04.md)
-- [Judging matrix](docs/JUDGING_MATRIX.md)
-- [Hackathon form answers](docs/HACKATHON_FORM.md)
 
 ## Honest boundaries
 

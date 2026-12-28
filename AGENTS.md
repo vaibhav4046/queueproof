@@ -32,7 +32,6 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and
 | `scripts/` | Release gates, deployment, benchmark, PDF, E2E, and scan runners |
 | `tests/` | Deterministic regression and boundary tests |
 | `docs/` | Architecture, security, method, continuity, and integration guidance |
-| `submission/` | Judge copy, scripts, runbooks, and release evidence |
 
 ## Package manager and Node version
 
