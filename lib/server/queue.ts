@@ -1088,7 +1088,7 @@ export async function generateQueueForWorkspace(workspaceId: string, actorId: st
         recency_bias: 0.3,
         metadata_filters: plan.metadataFilters,
       });
-      diagnostics.push({
+      const diagnostic: Record<string, unknown> = {
         purpose: "queue",
         connectorIds: [connector.id],
         providers: [connector.provider],
@@ -1103,9 +1103,12 @@ export async function generateQueueForWorkspace(workspaceId: string, actorId: st
         requestId: response.requestId,
         latencyMs: Date.now() - started,
         error: response.error,
-      });
+      };
+      diagnostics.push(diagnostic);
       if (!response.ok) return scopeEvidence;
       const extracted = extractQuerySources(response.data);
+      // Kept, so that a later build can see that a source stopped returning records.
+      diagnostic.records = extracted.sources.length;
       extracted.sources.forEach((source) => {
         const sourceChunks = matchingChunks(source, extracted.chunks);
         const sourceProvider = providerFromSource(source);
@@ -1389,18 +1392,43 @@ export async function generateQueueForWorkspace(workspaceId: string, actorId: st
 }
 
 /**
- * Sources that failed when this run was built. The run still holds the tasks of the
- * other sources, so a screen must say that tasks can be missing.
+ * Sources that a screen must name, because tasks can be missing from this run:
+ * those that failed, and those that returned no records although an earlier run of
+ * the last 20 had records from them. An empty reply looks the same as "no work".
  */
-async function unansweredSourcesForRun(workspaceId: string, rankingRunId: string): Promise<string[]> {
-  const row = await requireDb().prepare(
-    `SELECT metadata_json AS metadataJson FROM audit_events
-     WHERE workspace_id = ? AND operation = 'queue.generate' AND target_id = ? AND outcome = 'success' LIMIT 1`,
-  ).bind(workspaceId, rankingRunId).first<{ metadataJson: string }>();
-  const diagnostics = row
-    ? (JSON.parse(row.metadataJson) as { diagnostics?: Array<{ ok?: boolean; providers?: string[] }> }).diagnostics ?? []
-    : [];
-  return [...new Set(diagnostics.filter((entry) => entry.ok === false).flatMap((entry) => entry.providers ?? []))].sort();
+async function sourceGapsForRun(workspaceId: string, rankingRunId: string) {
+  const rows = await requireDb().prepare(
+    `SELECT ae.target_id AS runId, ae.metadata_json AS metadataJson
+     FROM audit_events ae JOIN ranking_runs rr ON rr.id = ae.target_id AND rr.workspace_id = ae.workspace_id
+     WHERE ae.workspace_id = ? AND ae.operation = 'queue.generate' AND ae.outcome = 'success'
+     ORDER BY rr.completed_at DESC, rr.created_at DESC LIMIT 20`,
+  ).bind(workspaceId).all<{ runId: string; metadataJson: string }>();
+  const runs = rows.results.map((row) => {
+    const diagnostics = (JSON.parse(row.metadataJson) as {
+      diagnostics?: Array<{ ok?: boolean; records?: number; providers?: string[] }>;
+    }).diagnostics ?? [];
+    const failed = new Set<string>();
+    const records = new Map<string, number>();
+    for (const entry of diagnostics) {
+      for (const provider of entry.providers ?? []) {
+        if (entry.ok === false) failed.add(provider);
+        else if (typeof entry.records === "number") records.set(provider, (records.get(provider) ?? 0) + entry.records);
+      }
+    }
+    return { runId: row.runId, failed, records };
+  });
+  const at = runs.findIndex((run) => run.runId === rankingRunId);
+  const current = runs[at];
+  if (!current) return { unansweredSources: [], quietSources: [] };
+  const earlier = runs.slice(at + 1);
+  return {
+    unansweredSources: [...current.failed].sort(),
+    quietSources: [...current.records]
+      .filter(([provider, count]) => count === 0 && !current.failed.has(provider) &&
+        earlier.some((run) => (run.records.get(provider) ?? 0) > 0))
+      .map(([provider]) => provider)
+      .sort(),
+  };
 }
 
 export async function listQueueForWorkspace(workspaceId: string) {
@@ -1428,13 +1456,13 @@ export async function listQueueForWorkspace(workspaceId: string) {
     )
     .bind(workspaceId, latest.id)
     .all<Record<string, unknown>>();
-  const [triage, unansweredSources] = await Promise.all([
+  const [triage, gaps] = await Promise.all([
     triageForRun(workspaceId, latest.id),
-    unansweredSourcesForRun(workspaceId, latest.id),
+    sourceGapsForRun(workspaceId, latest.id),
   ]);
   return {
     generatedAt: latest.completed_at,
-    unansweredSources,
+    ...gaps,
     items: rows.results.map((row) => ({
       ...row,
       triage: triage.get(String(row.taskId)),

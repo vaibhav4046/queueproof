@@ -95,10 +95,11 @@ describe("queue reliability", () => {
         let refused = false;
         try { await build(space, ALL); } catch { refused = true; }
         fake.state.fault = null;
-        const after = await listQueueForWorkspace(space.id) as { items: unknown[]; unansweredSources?: string[] };
+        const after = await listQueueForWorkspace(space.id) as { items: unknown[]; unansweredSources?: string[]; quietSources?: string[] };
         const same = signature(after.items as Item[]) === before;
         const outcome = refused && same ? "refused, last queue kept"
           : after.unansweredSources?.includes("slack") ? "built, missing source named"
+          : after.quietSources?.includes("slack") ? "built, quiet source named"
           : same ? "built, no change" : "BUILT, TASKS LOST WITHOUT WARNING";
         outcomes.push({ name: fault.name, scope, outcome });
       }
@@ -107,9 +108,17 @@ describe("queue reliability", () => {
     for (const row of outcomes) console.log(`  ${row.name.padEnd(20)} ${row.scope.padEnd(12)} ${row.outcome}`);
     const silent = outcomes.filter((row) => row.outcome.startsWith("BUILT, TASKS LOST"));
     console.log(`MEASURED source faults: ${outcomes.length - silent.length}/${outcomes.length} visible or harmless, ${silent.length} silent`);
-    // An empty reply looks the same as "no work". This is a known limit.
-    expect(silent.map((row) => `${row.name}, ${row.scope}`)).toEqual(["empty reply, one source"]);
+    expect(silent).toEqual([]);
   }, 60_000);
+
+  it("does not warn about a source that never had records", async () => {
+    const space = await simulatedWorkspace(fake);
+    const withoutSlack = ALL.filter((record) => record.provider !== "slack");
+    await build(space, withoutSlack);
+    await build(space, withoutSlack);
+    const queue = await listQueueForWorkspace(space.id) as { quietSources?: string[] };
+    expect(queue.quietSources).toEqual([]);
+  });
 
   it("does nothing that a record tells it to do", async () => {
     // A real task sentence. Alone it must become a task, or the measure means nothing.

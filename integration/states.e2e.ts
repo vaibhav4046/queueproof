@@ -284,6 +284,11 @@ describe("every screen state, at desktop and 320 px", () => {
           await see(page, "Simulated failure.");
         }),
 
+        at(stack, "queue, a source went quiet", "/queue", "returned no records in the last build", (page) =>
+          page.route("**/api/queue", async (route) => {
+            const response = await route.fetch();
+            await route.fulfill({ response, json: { ...await response.json(), quietSources: ["slack"] } });
+          })),
         at(stack, "queue, a source did not answer", "/queue", "did not answer in the last build", (page) =>
           page.route("**/api/queue", async (route) => {
             const response = await route.fetch();

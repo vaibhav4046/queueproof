@@ -32,6 +32,7 @@ export type BriefInput = {
   };
   waiting: Array<{ title: string; risk: string }>;
   unansweredSources: string[];
+  quietSources: string[];
   simulated: boolean;
 };
 
@@ -113,8 +114,12 @@ export function composeBrief(input: BriefInput): Brief {
       `Queue built ${dateLabel(input.builtAt)} UTC.`,
       input.previousBuiltAt ? `Compared with the build of ${dateLabel(input.previousBuiltAt)} UTC.` : "There is no earlier build to compare with.",
     ] : ["No queue has been built yet. Build your day first."],
-    warnings: input.unansweredSources.map((source) =>
-      `${source} did not answer in this build. Tasks from ${source} can be missing.`),
+    warnings: [
+      ...input.unansweredSources.map((source) =>
+        `${source} did not answer in this build. Tasks from ${source} can be missing.`),
+      ...input.quietSources.map((source) =>
+        `${source} returned no records in this build, but did before. Check the source: tasks can be missing.`),
+    ],
     sections: [
       { id: "first", title: "Do first", empty: "No open task.", items: open.slice(0, TOP_TASKS).map((task, index) => detailed(task, index + 1)) },
       { id: "then", title: "Then", empty: "Nothing else is open.",

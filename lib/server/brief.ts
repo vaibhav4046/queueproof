@@ -53,6 +53,7 @@ export async function briefForWorkspace(workspaceId: string): Promise<Brief> {
     changes,
     waiting,
     unansweredSources: ("unansweredSources" in queue && queue.unansweredSources) || [],
+    quietSources: ("quietSources" in queue && queue.quietSources) || [],
     simulated: items.some((task) => task.packet.evidence?.some((source) => source.metadata?.simulated === true)),
     tasks: items.map((task) => ({
       title: task.title,

@@ -11,7 +11,7 @@ const input = (patch: Partial<BriefInput> = {}): BriefInput => ({
   builtAt: "2026-01-16T09:00:00Z", previousBuiltAt: "2026-01-15T09:00:00Z",
   tasks: [task("A"), task("B"), task("C"), task("D"), task("E", { done: true })],
   changes: { added: [{ title: "B", score: 70 }], moved: [{ title: "A", from: 60, to: 70 }], removed: [{ title: "Z", score: 40 }] },
-  waiting: [{ title: "Create an issue", risk: "medium" }], unansweredSources: ["github"], simulated: true, ...patch,
+  waiting: [{ title: "Create an issue", risk: "medium" }], unansweredSources: ["github"], quietSources: ["slack"], simulated: true, ...patch,
 });
 const section = (brief: ReturnType<typeof composeBrief>, id: string) => brief.sections.find((entry) => entry.id === id)!;
 
@@ -30,13 +30,16 @@ describe("daily brief", () => {
     const brief = composeBrief(input());
     expect(section(brief, "changed").items.map((entry) => entry.heading)).toEqual(["New: B", "Up: A", "Gone: Z"]);
     expect(section(brief, "changed").items[2]!.lines[0]).toContain("does not show that the work is done");
-    expect(brief.warnings).toEqual(["github did not answer in this build. Tasks from github can be missing."]);
+    expect(brief.warnings).toEqual([
+      "github did not answer in this build. Tasks from github can be missing.",
+      "slack returned no records in this build, but did before. Check the source: tasks can be missing.",
+    ]);
     expect(section(brief, "missing").items).toEqual([{ heading: "No owner and no deadline in the source", lines: ["A", "B", "C", "D"], links: [] }]);
   });
 
   it("claims no change and no task when there is no earlier build or no build", () => {
     expect(section(composeBrief(input({ previousBuiltAt: null })), "changed")).toMatchObject({ items: [], empty: "There is no earlier build." });
-    const empty = composeBrief(input({ builtAt: null, previousBuiltAt: null, tasks: [], waiting: [], unansweredSources: [] }));
+    const empty = composeBrief(input({ builtAt: null, previousBuiltAt: null, tasks: [], waiting: [], unansweredSources: [], quietSources: [] }));
     expect(empty.summary).toEqual(["No queue has been built yet. Build your day first."]);
   });
 

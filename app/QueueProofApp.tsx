@@ -145,7 +145,7 @@ type QueueItem = {
   owner: string | null; project: string | null; customer: string | null; deadline: string | null;
   status: string; packetId: string; packet: Packet; triage?: Triage;
 };
-type QueueData = { generatedAt: string | null; items: QueueItem[]; unansweredSources?: string[] };
+type QueueData = { generatedAt: string | null; items: QueueItem[]; unansweredSources?: string[]; quietSources?: string[] };
 type AskData = {
   question?: string;
   workflow: LiveProofState;
@@ -1180,6 +1180,7 @@ function CommandScreen({ queue, verified, busy, readOnly, pendingPacketId, onTog
       </div>
 
       {Boolean(queue.unansweredSources?.length) && <div className="inline-warning" role="status"><CircleAlert size={14} aria-hidden="true" /><span>{queue.unansweredSources!.join(", ")} did not answer in the last build. Some tasks can be missing. Refresh to try again.</span></div>}
+      {Boolean(queue.quietSources?.length) && <div className="inline-warning" role="status"><CircleAlert size={14} aria-hidden="true" /><span>{queue.quietSources!.join(", ")} returned no records in the last build, but did before. Some tasks can be missing. Check the source.</span></div>}
 
       {!queue.items.length ? (
         <div className="empty-command ember-surface">
