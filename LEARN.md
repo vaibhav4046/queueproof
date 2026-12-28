@@ -173,7 +173,7 @@ nobody built the drawer. So the program now builds the drawer first.
 `.data/queueproof.db` and `.data` is not in git, so a fresh clone failed with `unable to open
 database file`. `mkdirSync(dirname(path), { recursive: true })` runs before the open. It does
 nothing if the folder exists, so there is no "check, then create" race. If it fails, only the
-error code goes into the detail string, because `/api/health/dependencies` shows that string
+error code goes into the detail string, because the setup screen shows that string
 without sign-in.
 
 **Why this and not another way.** A `mkdir` line in the README works only for people who read it.
@@ -188,7 +188,11 @@ but you do, on your own computer. You change the lock anyway.
 `react-server-dom-webpack`, `vite` and `cross-spawn`. The first two are direct dependencies.
 `react`, `react-dom` and `react-server-dom-webpack` move together to 19.2.9, because the last one
 requires that React version. `cross-spawn` comes in through `eslint`, so a pnpm override sets it.
-The full audit still lists 21 high advisories in developer tools.
+A second pass on 2026-12-28 removed the 21 high advisories in developer tools. `pnpm audit`
+then listed 3 moderate advisories and no others. Their fixes need a new major version:
+
+- `minimatch` 10.2.6, which `eslint-config-next` uses. The fix is in version 11.
+- `satori` 0.16.0, which `vinext` uses. The fix is in version 0.33.5 or later.
 
 **Why an override and not waiting.** The parent package had not moved. The cost: an override is a
 version that the parent did not choose, so it must be removed when the parent catches up.
@@ -213,7 +217,7 @@ same Node process. k6 has better thresholds and scenarios, but it is a separate 
    first. No test used a path with a missing folder.
 2. **Why not `existsSync` and then `mkdirSync`?** It is two steps, and another process can act
    between them. `recursive: true` is one call that accepts an existing folder.
-3. **Why hide the path in the error?** An anonymous health route shows the text. A server path
+3. **Why hide the path in the error?** An anonymous screen shows the text. A server path
    helps an attacker and helps no visitor.
 4. **Why `process.getBuiltinModule` and not `import`?** The bundler cannot rewrite it. The code
    comment records that `createRequire` became `void 0` under webpack and turned storage off.

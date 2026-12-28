@@ -73,7 +73,7 @@ if (live.status === 200) {
   record(
     "Durable storage bound",
     Boolean(storage?.configured),
-    storage ? `backend=${storage.backend}: ${storage.detail}` : "no storage diagnostics returned",
+    storage ? `configured=${storage.configured}` : "no storage diagnostics returned",
   );
 
   const ready = await getJson("/api/health/ready");
