@@ -1,8 +1,9 @@
 // One command that runs the committed measurements and prints their scores, good and bad.
 //   pnpm scorecard        the offline measurements (no build, no browser)
 //   pnpm scorecard --ui   also the screen, keyboard and pointer checks (runs a build)
-// It reads each number from the output of the command that measures it. A number that it
-// cannot find is printed as NOT FOUND, and the script exits with 1.
+// It reads each number from the output of the command that measures it. If that command
+// fails, the row says FAILED, not a number. A number that it cannot find is NOT FOUND.
+// In both cases the script exits with 1.
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 
@@ -11,7 +12,10 @@ const unit = (file) => vitest("--config", "vitest.config.ts", file, "--disableCo
 
 function run(args, env = {}) {
   const result = spawnSync(process.execPath, args, { encoding: "utf8", env: { ...process.env, ...env }, maxBuffer: 64 * 1024 * 1024 });
-  return { ok: result.status === 0, output: `${result.stdout}\n${result.stderr}` };
+  const output = `${result.stdout}\n${result.stderr}`;
+  // Name what failed. Without this a failure inside the captured output is lost.
+  if (result.status !== 0) console.error(output.split("\n").filter((line) => /×|FAIL |Error:|@(320|1280)/.test(line)).slice(0, 40).join("\n"));
+  return { ok: result.status === 0, output };
 }
 
 const rows = [];
@@ -19,7 +23,8 @@ let failed = false;
 function score(result, area, pattern, text, command) {
   const match = result.output.match(pattern);
   if (!match || !result.ok) failed = true;
-  rows.push([area, match ? text(match) : "NOT FOUND", command]);
+  // A count from a failed run says what was tried, not what passed.
+  rows.push([area, !result.ok ? "FAILED" : match ? text(match) : "NOT FOUND", command]);
 }
 
 const carry = run(unit("tests/carryover-eval.test.ts"));
