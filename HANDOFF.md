@@ -1,13 +1,13 @@
 # Handoff: continue QueueProof on your own computer
 
-Date: 2026-12-28. Written at the end of a cloud session.
+Date: 2026-12-28. Written in a cloud session.
 
 ## 1. Where things are
 
 | Item | State |
 | --- | --- |
 | Work branch | `gap-proof-2`. CI is green. |
-| `main` | `cde3a78`. The product code is the same as on `gap-proof-2`. Later commits there change documents only. |
+| `main` | `cde3a78`. **Older than `gap-proof-2`**, which has product changes since then. |
 | Live site | <https://queueproof.vercel.app> runs `cde3a78`, deployment `dpl_Es7DPKDazvD5t69pLtUqK7nojfWQ`. |
 | Model check on the live site | **Off.** The three settings are not in Vercel. |
 | Previous live version | `cf2520a`, deployment `dpl_2cQekKq3pZuYqwgeHVUqCeC7gB2e`. Promote it in Vercel to undo. |
@@ -40,16 +40,34 @@ Needs Node.js 22.13 or newer, pnpm 10.33 and Google Chrome.
 
 ## 3. Try it
 
-All data and providers are simulated.
+The app runs on your computer and uses your own accounts. No record is made up.
 
 ```bash
-pnpm demo:simulated
+pnpm local
 ```
 
 Open the address that it prints, and paste the owner key. [DEMO.md](DEMO.md) is a 2-minute
 script.
 
 ## 4. What is left, in order
+
+### 4.0 Run it on your real data with HydraDB (the most important)
+
+No real HydraDB account has been used yet. Get a database and key as
+<https://docs.hydradb.com/agents.md> says. It needs your email address, and HydraDB sends the
+claim link there. Put the two values in `.env.local` (git ignores it):
+
+```
+HYDRADB_API_KEY=your-key
+HYDRADB_DATABASE=your-database
+```
+
+```bash
+pnpm hydradb:check
+```
+
+Then `pnpm local`, add the same key under **Sources**, connect GitHub or Linear, build the queue
+and ask a question. Write down what is wrong: that list is the next work.
 
 ### 4.1 Turn on the model check on the live site (optional)
 
@@ -78,10 +96,9 @@ Nothing signed in was tested on the live site. Sign in, open **Today**, press **
 This version adds three database tables, made at first use. If you see an error, roll back
 (section 1) and keep the message.
 
-### 4.3 Put the last documents on `main` (optional)
+### 4.3 Put this branch on the live site (optional)
 
-`main` still says that this branch was never deployed. The commits change documents only, so
-Vercel skips the build.
+Do this only after 4.0 and a green CI run. It changes the live site.
 
 ```bash
 git push origin origin/gap-proof-2:main
@@ -141,8 +158,7 @@ pnpm test:integration
 pnpm test:flow
 ```
 
-Last results, on Linux: `pnpm test` 734 passed and 1 skipped (the model measurement);
-`test:integration` 17 passed; `test:flow` 19 passed, with 273 screen states. `test:flow` takes
+See [PROOF.md](PROOF.md) for the last results, on Linux. `test:flow` takes
 several minutes. You can leave it, the .NET tests and the libSQL run to CI: push to a
 `gap-proof-` branch and read the result on GitHub.
 
@@ -153,12 +169,14 @@ the browser tests if something fails there.
 
 | Problem | What is known |
 | --- | --- |
-| Without the model check, the app answers questions it should refuse | 2 of 12 old and 0 of 30 new questions refused. A word rule failed: [record](evals/experiments/README.md). |
-| The model check refuses some good questions | 9 and 6 of 30 on the two held-out sets. 1 and 2 correct answers lost. |
+| Without the model check, the app answers questions it should refuse | On real data, 7 of 150 refused (`pnpm eval:real`). A word rule failed: [record](evals/experiments/README.md). |
+| The model check is strict | On real data it also refused 31 of 150 questions that have an answer. |
 | The filter for records that give orders | A keyword list. It removed 4 of 6. Approval is the protection. |
 | A source that returns only part of its records | Not noticed. |
 | Rare browser test failures | Two causes fixed, then 8 of 8 runs passed. That does not prove none is left. |
 | `pnpm release:verify` and production benchmarks | They need public access, which is off. Scores on the site are not measured for this release. |
+
+| Search by meaning (embeddings) | Not measured. The free daily limit stopped it. `pnpm eval:real` with the `QUEUEPROOF_EMBEDDINGS_*` settings. |
 
 Real HydraDB was not used in any measurement. No screen reader was used.
 

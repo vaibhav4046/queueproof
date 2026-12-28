@@ -2657,7 +2657,7 @@ function AgentScreen({ workspace, setError, setNotice, readOnly, publicOrigin }:
             </a>
             <details className="preview-install">
               <summary>Test QueueProof before directory approval</summary>
-              <p><strong>Public demo.</strong> Add this as a custom MCP server with no authentication. It works only when the operator turns public access on. It searches the sources connected to the reviewer workspace, which can hold real records and names. It uses synthetic Helios data only when no source is connected. It is read-only and rate-limited.</p>
+              <p><strong>Public demo.</strong> Add this as a custom MCP server with no authentication. It works only when the operator turns public access on. It searches the sources connected to the reviewer workspace, which can hold real records and names. With no connected source it returns an error. It is read-only and rate-limited.</p>
               <div><code>{demoEndpoint}</code><button type="button" onClick={() => void copyMcpEndpoint(demoEndpoint, "public demo")}><Clipboard size={13} /> Copy URL</button></div>
               <p className="preview-private"><strong>Personal workspace.</strong> Use the OAuth endpoint after private account authorization is enabled.</p>
               <div><code>{endpoint}</code><button type="button" onClick={() => void copyMcpEndpoint()}><Clipboard size={13} /> Copy URL</button></div>
@@ -2681,7 +2681,7 @@ function AgentScreen({ workspace, setError, setNotice, readOnly, publicOrigin }:
     <details className="advanced-connect">
       <summary><Terminal size={16} /><span><strong>Developer setup for other MCP clients</strong><small>Codex, Claude Code, Kilo Code, and generic Streamable HTTP</small></span><ChevronRight size={15} /></summary>
       <div className="advanced-connect-body">
-        {readOnly && <div className="inline-warning"><CircleCheck size={14} />The public demo needs no connection key. It searches the sources connected to the reviewer workspace, or synthetic Helios data when none is connected. It cannot write.</div>}
+        {readOnly && <div className="inline-warning"><CircleCheck size={14} />The public endpoint needs no connection key. It searches only the sources connected to the reviewer workspace. It cannot write.</div>}
         <div className="client-tabs" aria-label="Developer MCP client">
           {[['codex', 'Codex'], ['claude', 'Claude Code'], ['kilo', 'Kilo Code'], ['generic', 'Generic MCP']].map(([value, label]) => <button type="button" aria-pressed={clientType === value} className={clientType === value ? "active" : ""} key={value} onClick={() => setClientType(value)}>{label}</button>)}
         </div>

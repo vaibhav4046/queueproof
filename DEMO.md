@@ -1,28 +1,30 @@
 # Demo: 2 minutes
 
-All data and providers are **simulated**. Needs Node.js 22.13 or newer, pnpm and Chrome.
+No record in this demo is made up. Needs Node.js 22.13 or newer and pnpm.
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm demo:simulated
+pnpm local
 ```
 
-Before the demo: run the command once (the first run builds the app), then run
-`pnpm scorecard` once in a second terminal. Keep its output on screen.
+Before the demo: run `pnpm local` once (the first run builds the app). Run `pnpm eval:real`
+once in a second terminal and keep its output on screen.
 
 | Time | Do | Say |
 | --- | --- | --- |
-| 0:00 | Open the `/owner` address. Paste the owner key. Open `/queue`. | "This is my work list for today. The data is simulated." |
-| 0:15 | Point at the first card and the list. Select a point on the chart. | "Each task has a score, and each number has a source and a time." |
-| 0:30 | Click "Show the brief". Read "Do first" and "Missing information". | "One report says what to do, why, what changed and what is not known. No model writes it." |
-| 0:50 | On the second task, click "Mark done". | "The screen changes before the server answers." |
-| 0:55 | Open `/queue` in a second tab. There, click "Reopen" and then "Mark done" on the same task. Go back to the first tab and click "Reopen". | "The first tab is stale. The server refuses with 409, and the screen rolls back." |
-| 1:10 | Open `/`. Ask "Who will ship the AUTH-41 fix?" Click citation 1. | "Each claim opens to the record it came from." |
-| 1:25 | Open `/queue`, click the first card, "Send for review". Type the team id `simulated-team`, "Save for review", "Review", tick the box, "Approve and execute once". | "Nothing leaves without this approval. It runs once." |
-| 1:45 | Show the scorecard. | "The done mark is right in 11 of 12 cases. On 30 new questions that it cannot answer, the search refuses none. A word rule did not fix it. That is the biggest open problem." |
+| 0:00 | Open the `/owner` address. Paste the owner key. Click "Create workspace". | "This runs on my computer. My keys stay here." |
+| 0:20 | Open `/queue`. | "No source is connected, so it shows nothing. It does not invent work." |
+| 0:35 | Open `/evidence`. | "HydraDB connects Slack, Gmail, Linear and GitHub, stores the records and searches them." |
+| 0:55 | Show the diagram "A source that fails must not look like no work" in the README. | "A broken source is named on screen. An empty list never pretends to be a quiet day." |
+| 1:15 | Show the output of `pnpm eval:real`. | "152,399 words of real text. The right paragraph is in the top 5 in 93 of 100 questions." |
+| 1:35 | Point at the two "unanswerable and refused" lines. | "Without a model check it refused 7 of 150 questions that have no answer. With the check, 122. The price: it also refused 31 of 150 good questions." |
 
-To show "New evidence since you marked this done", run `pnpm test:integration`. The demo does
-not rebuild the queue with new evidence on screen.
+## With a HydraDB key (not followed yet)
+
+1. Open `/evidence`. Add the HydraDB key. Connect the sources that the account can see.
+2. Open `/queue`. Build the queue. Open the first task and read its proof.
+3. Click "Show the brief".
+4. Open `/`. Ask who owns the first task. Open citation 1 and compare it with the source.
 
 ## Connect a real Linear account
 
@@ -47,4 +49,4 @@ LINEAR_OAUTH_REDIRECT_URI=http://localhost:3000/api/integrations/linear/callback
 8. Open `/approvals` and click "Connect Linear". Give access on Linear's screen.
 9. Make a proposal with the ID of a **test** team. Approve it. Check the issue in Linear.
 
-A queue with real evidence also needs a HydraDB account, as before this change.
+A queue with real evidence also needs a HydraDB account.

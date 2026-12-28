@@ -25,7 +25,7 @@ const { answerable, unanswerable } = JSON.parse(
 ) as { answerable: Case[]; unanswerable: string[] };
 
 const LATENCY_ROUNDS = 5;
-const handler = createWorkspaceMcpHandler("workspace:rag-eval", ["queueproof:read"], "none");
+const handler = createWorkspaceMcpHandler("workspace:rag-eval", ["queueproof:read"], "none", { fixtureCorpus: true });
 
 async function ask(query: string) {
   const started = performance.now();
