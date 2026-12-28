@@ -109,6 +109,47 @@ describe("keyboard and pointer", () => {
     expect(problems).toEqual([]);
   });
 
+  // The browser does not scroll to a control that it counts as visible. A control behind
+  // the fixed bar of the phone layout counted as visible, in some scroll positions only.
+  // So put each control there on purpose, then reach it with Tab.
+  it("moves a control out from behind the bottom bar", async () => {
+    const problems: string[] = [];
+    let tried = 0;
+    const { context, page } = await signedInPage(VIEWPORTS[1]!);
+    for (const route of ROUTES) {
+      await open(page, route);
+      const controls = page.locator("main :is(button, a[href], input, select, summary):visible:enabled");
+      for (let index = 1; index < await controls.count(); index += 1) {
+        const ready = await controls.nth(index).evaluate((element, previous) => {
+          const bar = document.querySelector(".mobile-dock")!.getBoundingClientRect();
+          const box = element.getBoundingClientRect();
+          // Scroll so that the middle of the control is in the middle of the bar.
+          window.scrollBy(0, box.top + box.height / 2 - (bar.top + bar.height / 2));
+          const now = element.getBoundingClientRect();
+          if (now.top < bar.top - 4 || !previous) return false;
+          (previous as HTMLElement).focus({ preventScroll: true });
+          return document.activeElement === previous;
+        }, await controls.nth(index - 1).elementHandle());
+        if (!ready) continue;
+        await page.keyboard.press("Tab");
+        const hidden = await controls.nth(index).evaluate((element) => {
+          if (element !== document.activeElement) return null;
+          const box = element.getBoundingClientRect();
+          const bar = document.querySelector(".mobile-dock")!.getBoundingClientRect();
+          return box.top + box.height / 2 > bar.top;
+        });
+        if (hidden === null) continue;
+        tried += 1;
+        if (hidden) problems.push(`${route}: control ${index} stays behind the bar`);
+      }
+    }
+    await context.close();
+    console.log(`KEYBOARD ${tried} controls placed behind the bar and reached with Tab`);
+    expect(problems).toEqual([]);
+    // Zero tries would prove nothing. A control near the end of a short page cannot be moved there.
+    expect(tried).toBeGreaterThan(5);
+  }, 180_000);
+
   it("keeps text readable under the pointer", async () => {
     const problems: string[] = [];
     let hovered = 0;

@@ -1264,6 +1264,9 @@ body { min-width: 320px; overflow-x: hidden; color: var(--paper); background: va
 
 @media (max-width: 980px), (max-height: 620px) {
   .qp-app { padding-left: 0; padding-bottom: 86px; }
+  /* The header and the bar cover the page. Without this the browser counts a control
+     behind them as visible, and does not scroll to it when the keyboard reaches it. */
+  html:has(.qp-app) { scroll-padding: 68px 0 86px; }
   .app-header.app-sidebar { display: none; }
   .mobile-header {
     position: fixed;
