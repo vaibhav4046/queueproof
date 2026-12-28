@@ -114,11 +114,12 @@ Passed!  - Failed:     0, Passed:     9, Skipped:     0, Total:     9 - QueuePro
 SWEEP states: 97 at 320 px, 98 at 1280 px screen states checked
 SWEEP routes: 37 at 320 px, 37 at 1280 px screen states checked
 KEYBOARD 265 focus stops checked
-KEYBOARD 9 controls placed behind the bar and reached with Tab
+KEYBOARD 10 controls placed behind the bar and reached with Tab
 POINTER 123 controls checked
 ```
 
-`pnpm check:linear` is not part of CI.
+The cloud container printed 9 for the bar test, not 10: the count depends on how tall each
+page is with that machine's fonts. `pnpm check:linear` is not part of CI.
 
 The .NET tests and the libSQL run were not run in the cloud container.
 
