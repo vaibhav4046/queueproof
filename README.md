@@ -4,8 +4,6 @@
 
 [![CI](https://github.com/vaibhav4046/queueproof/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vaibhav4046/queueproof/actions/workflows/ci.yml)
 
-> 🏆 **Winner - HydraDB x Connectors Hackathon.**
-
 ## The problem
 
 A team's answer to "what do I do first today, and why?" is spread across chat, issue tracker,

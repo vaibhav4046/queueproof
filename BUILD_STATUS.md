@@ -66,7 +66,8 @@ honest empty state, instead of the splash.
 Note: `node:sqlite` is loaded via `process.getBuiltinModule`. An earlier `createRequire`
 approach was silently erased to `void 0` by webpack, which disabled storage with no error —
 `/api/health/dependencies` now reports the storage backend and failure detail so this class
-of misconfiguration cannot fail silently again.
+of misconfiguration cannot fail silently again. (Changed on 2026-12-28: this route answers
+without sign-in, so it now reports only `configured`. The setup screen shows the failure detail.)
 
 ### Fixed and verified: authentication bypass (was CRITICAL)
 

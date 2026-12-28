@@ -3,14 +3,9 @@ import { runtimeEnv } from "../../../../lib/server/runtime";
 export async function GET() {
   const runtime = runtimeEnv() as Record<string, unknown>;
   const dependencies = {
-    storage: {
-      configured: Boolean(runtime.DB),
-      // Backend and detail are diagnostic only and never contain credentials —
-      // without them a misconfigured deployment fails silently, which is exactly
-      // how the Vercel deployment shipped with no database for so long.
-      backend: (runtime.QUEUEPROOF_STORAGE_BACKEND as string) ?? "unknown",
-      detail: (runtime.QUEUEPROOF_STORAGE_DETAIL as string) ?? "No storage diagnostics available.",
-    },
+    // This route answers without sign-in, so it does not name the storage backend.
+    // The setup screen shows the failure detail when no storage is bound.
+    storage: { configured: Boolean(runtime.DB) },
     // Documents stream directly to HydraDB after signature validation and hashing.
     // R2 is an optional archival layer, not a prerequisite for ingestion or retrieval.
     r2: {

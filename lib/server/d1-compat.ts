@@ -448,7 +448,7 @@ export type StorageBackend = "libsql" | "sqlite" | "ephemeral" | "d1" | "none";
 export type StorageResolution = {
   backend: StorageBackend;
   database: CompatDatabase | null;
-  /** Human-readable reason, safe to surface in /api/health. Never contains secrets. */
+  /** Human-readable reason, safe to show on the setup screen. Never contains secrets. */
   detail: string;
 };
 

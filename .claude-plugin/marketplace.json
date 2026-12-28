@@ -5,14 +5,14 @@
     "url": "https://github.com/vaibhav4046"
   },
   "metadata": {
-    "description": "QueueProof — ask across Slack, Gmail, Linear, GitHub, and files; every answer cites its evidence and surfaces contradictions.",
+    "description": "QueueProof — ask across Slack, Gmail, Linear, GitHub, and files; every answer cites its evidence and surfaces contradictions. The public demo server of the plugin is switched off at present.",
     "version": "1.0.0"
   },
   "plugins": [
     {
       "name": "queueproof",
       "source": "./",
-      "description": "Cross-source evidence search over your connected work tools. Every claim is cited; conflicting sources are surfaced as contradiction receipts.",
+      "description": "Cross-source evidence search over your connected work tools. Every claim is cited; conflicting sources are surfaced as contradiction receipts. The public demo server is switched off at present, so it does not connect.",
       "version": "1.0.0",
       "author": {
         "name": "Vaibhav Lalwani",
