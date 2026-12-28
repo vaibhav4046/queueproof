@@ -155,6 +155,8 @@ export function createFakeProviders() {
   async function handle(input, init) {
     const request = new Request(input, init);
     const url = new URL(request.url);
+    // Supabase: only the public settings call that the sign-in page makes.
+    if (url.hostname === "simulated.supabase.co") return json({ external: { google: true, github: true, email: true } });
     return url.hostname === "api.hydradb.com" ? hydra(request, url) : linear(request, url);
   }
 

@@ -23,9 +23,10 @@
 .table th { color: var(--paper-secondary); font-weight: 600; }
 .table a, .note a { color: var(--ember-soft); text-decoration: underline; }
 
-.row { display: flex; gap: 8px; align-items: stretch; }
-.row > :first-child { flex: 1; min-width: 0; }
-.triage { flex: none; min-width: 76px; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: 10px; color: var(--paper); background: transparent; font: inherit; font-size: .78rem; cursor: pointer; }
+/* The button moves below the task when the row cannot hold a readable title. */
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+.row > :first-child { flex: 1 1 230px; min-width: 0; }
+.triage { flex: none; min-width: 76px; min-height: 36px; margin-left: auto; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: 10px; color: var(--paper); background: transparent; font: inherit; font-size: .78rem; cursor: pointer; }
 .triage:hover { border-color: var(--ember-bright); }
 .triage:focus-visible { outline: 2px solid var(--ember-bright); outline-offset: 2px; }
 .triage:disabled { opacity: .55; cursor: progress; }

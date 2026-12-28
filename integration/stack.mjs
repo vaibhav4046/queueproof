@@ -34,7 +34,13 @@ async function emptyLibsql(url) {
   for (const [{ value }] of tables.rows) await pipeline(`DROP TABLE "${value}"`);
 }
 
-export async function startStack({ port = 3100, fakePort = 3190, libsqlUrl = "", dataDir = join(root, ".data") } = {}) {
+/**
+ * @param {{ port?: number, fakePort?: number, libsqlUrl?: string, dataDir?: string,
+ *   extraEnv?: Record<string, string>, keepData?: boolean }} [options]
+ *   extraEnv replaces server variables. keepData keeps the SQLite file of the last run on
+ *   this port, so that a test can restart the server on the same data.
+ */
+export async function startStack({ port = 3100, fakePort = 3190, libsqlUrl = "", dataDir = join(root, ".data"), extraEnv = {}, keepData = false } = {}) {
   const origin = `http://localhost:${port}`;
   // A stale server on this port would answer the checks in place of the new one.
   if (await reachable(origin)) throw new Error(`Port ${port} is already in use. Stop that server first.`);
@@ -45,7 +51,7 @@ export async function startStack({ port = 3100, fakePort = 3190, libsqlUrl = "",
   if (libsqlUrl) await emptyLibsql(libsqlUrl);
   else {
     mkdirSync(dataDir, { recursive: true });
-    rmSync(databasePath, { force: true });
+    if (!keepData) rmSync(databasePath, { force: true });
   }
 
   const accessToken = randomBytes(24).toString("base64url");
@@ -65,6 +71,7 @@ export async function startStack({ port = 3100, fakePort = 3190, libsqlUrl = "",
     TURSO_DATABASE_URL: libsqlUrl,
     TURSO_AUTH_TOKEN: libsqlUrl ? "local-server-has-no-auth" : "",
     QUEUEPROOF_SQLITE_PATH: libsqlUrl ? "" : databasePath,
+    ...extraEnv,
   };
   const server = spawn(
     process.execPath,
@@ -76,10 +83,13 @@ export async function startStack({ port = 3100, fakePort = 3190, libsqlUrl = "",
   for (const stream of [server.stdout, server.stderr]) stream.on("data", (chunk) => { log += chunk; });
 
   const stop = async () => {
-    if (server.exitCode === null) {
+    if (server.exitCode === null && server.signalCode === null) {
+      // Wait for the exit, or the next server on this port meets the old one.
+      const exited = new Promise((done) => server.once("exit", done));
       // Windows keeps the worker processes alive unless the whole tree stops.
       if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(server.pid), "/T", "/F"]);
       else server.kill("SIGTERM");
+      await exited;
     }
     // Drop keep-alive sockets first, or close() waits for them.
     const closed = new Promise((done) => fakeServer.close(done));
@@ -124,7 +134,9 @@ export async function startStack({ port = 3100, fakePort = 3190, libsqlUrl = "",
 
   /** Workspace, HydraDB account and verified connectors, all through the public API. */
   const connectSources = async () => {
-    await ok("/api/workspace", { method: "POST", body: { name: "Simulated team" } });
+    // 409 means that a test made the workspace itself.
+    const made = await call("/api/workspace", { method: "POST", body: { name: "Simulated team" } });
+    if (!made.ok && made.status !== 409) throw new Error(`Workspace was not created (${made.status}).`);
     await ok("/api/hydradb/configure", { method: "POST", body: { apiKey: "simulated-key-not-real" } });
     await ok("/api/hydradb/connectors", {
       method: "POST", body: { connectorIds: fake.providers().map((provider) => `sim-${provider}`) },
@@ -159,5 +171,5 @@ export async function startStack({ port = 3100, fakePort = 3190, libsqlUrl = "",
     return { authorizeUrl: start.headers.get("location"), callbackPath: `${back.pathname}${back.search}`, location: callback.headers.get("location") };
   };
 
-  return { origin, accessToken, fake, databasePath, call, ok, signIn, connectSources, buildQueue, backdateBuilds, connectLinear, stop, log: () => log };
+  return { origin, accessToken, env, fake, databasePath, call, ok, signIn, connectSources, buildQueue, backdateBuilds, connectLinear, stop, log: () => log };
 }

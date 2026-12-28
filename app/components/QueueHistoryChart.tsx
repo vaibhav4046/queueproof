@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { HistoryPoint, QueueHistory } from "../../lib/server/queue-history";
 import { dateLabel } from "../date-label";
 import styles from "./queue-insights.module.css";
 
 // Fixed order, checked for colour-vision separation and 3:1 contrast on #0b0907.
 const COLOURS = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b"];
-const WIDTH = 720;
 const HEIGHT = 240;
 const LEFT = 32;
 const RIGHT = 12;
@@ -21,6 +20,15 @@ export default function QueueHistoryChart({ builtAt }: { builtAt: string | null 
   const [history, setHistory] = useState<QueueHistory | null>(null);
   const [error, setError] = useState("");
   const [active, setActive] = useState<{ title: string; point: HistoryPoint } | null>(null);
+  const [width, setWidth] = useState(720);
+  // One SVG unit is one CSS pixel. A fixed viewBox shrank the axis text to 4 px and
+  // the point targets to 8 px on a narrow screen.
+  const measure = useCallback((node: SVGSVGElement | null) => {
+    if (!node) return;
+    const observer = new ResizeObserver(([entry]) => { if (entry) setWidth(Math.max(200, Math.round(entry.contentRect.width))); });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     let current = true;
@@ -39,9 +47,11 @@ export default function QueueHistoryChart({ builtAt }: { builtAt: string | null 
 
   const first = Date.parse(history.builds[0]!);
   const span = Date.parse(history.builds.at(-1)!) - first;
-  const x = (asOf: string) => LEFT + (span ? (Date.parse(asOf) - first) / span : 0.5) * (WIDTH - LEFT - RIGHT);
+  const x = (asOf: string) => LEFT + (span ? (Date.parse(asOf) - first) / span : 0.5) * (width - LEFT - RIGHT);
   const y = (score: number) => TOP + (1 - score / 100) * (HEIGHT - TOP - BOTTOM);
   const show = (title: string, point: HistoryPoint) => () => setActive({ title, point });
+  // The two ends of a narrow axis have no room for the time. Each point still shows it.
+  const axisLabel = (asOf: string) => width < 420 ? dateLabel(asOf).split(",")[0] : dateLabel(asOf);
 
   return (
     <section className={styles.panel} aria-labelledby="priority-history-title">
@@ -53,15 +63,15 @@ export default function QueueHistoryChart({ builtAt }: { builtAt: string | null 
         The {history.series.length} highest tasks, {history.builds.length} build{history.builds.length === 1 ? "" : "s"}.
         Scores are 0 to 100. Times are UTC. Select a point to see its source.
       </p>
-      <svg className={styles.chart} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="group" aria-label="Line chart of priority score for each task">
+      <svg className={styles.chart} ref={measure} viewBox={`0 0 ${width} ${HEIGHT}`} role="group" aria-label="Line chart of priority score for each task">
         {[0, 25, 50, 75, 100].map((tick) => (
           <g key={tick}>
-            <line className={styles.grid} x1={LEFT} x2={WIDTH - RIGHT} y1={y(tick)} y2={y(tick)} />
+            <line className={styles.grid} x1={LEFT} x2={width - RIGHT} y1={y(tick)} y2={y(tick)} />
             <text x={LEFT - 6} y={y(tick) + 4} textAnchor="end">{tick}</text>
           </g>
         ))}
-        <text x={LEFT} y={HEIGHT - 6}>{dateLabel(history.builds[0])}</text>
-        {span > 0 && <text x={WIDTH - RIGHT} y={HEIGHT - 6} textAnchor="end">{dateLabel(history.builds.at(-1))}</text>}
+        <text x={LEFT} y={HEIGHT - 6}>{axisLabel(history.builds[0]!)}</text>
+        {span > 0 && <text x={width - RIGHT} y={HEIGHT - 6} textAnchor="end">{axisLabel(history.builds.at(-1)!)}</text>}
         {history.series.map((line, index) => (
           <g key={line.id}>
             <polyline fill="none" stroke={COLOURS[index]} strokeWidth={2}
