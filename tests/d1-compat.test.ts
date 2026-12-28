@@ -1,3 +1,6 @@
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetStorageCache, resolveStorage } from "../lib/server/d1-compat";
 
@@ -85,6 +88,34 @@ describe("resolveStorage", () => {
       TURSO_AUTH_TOKEN: "super-secret-token-value",
     });
     expect(resolved.detail).not.toContain("super-secret-token-value");
+  });
+});
+
+describe("resolveStorage on a fresh clone", () => {
+  let root = "";
+  beforeEach(() => {
+    resetStorageCache();
+    root = mkdtempSync(join(tmpdir(), "qp-storage-"));
+  });
+  afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+  it("creates the missing folder for the SQLite file", async () => {
+    // .env.example points at .data/queueproof.db, and .data is not in git.
+    const path = join(root, ".data", "nested", "queueproof.db");
+    const resolved = resolveStorage({ QUEUEPROOF_SQLITE_PATH: path });
+    expect(resolved.backend).toBe("sqlite");
+    await resolved.database!.prepare("CREATE TABLE t (id TEXT)").run();
+    expect(existsSync(path)).toBe(true);
+  });
+
+  it("reports no storage, without the path, when the folder cannot be created", () => {
+    // A file where the folder should be.
+    writeFileSync(join(root, "blocker"), "");
+    const resolved = resolveStorage({ QUEUEPROOF_SQLITE_PATH: join(root, "blocker", "queueproof.db") });
+    expect(resolved.backend).toBe("none");
+    expect(resolved.database).toBeNull();
+    expect(resolved.detail).toContain("QUEUEPROOF_SQLITE_PATH");
+    expect(resolved.detail).not.toContain(root);
   });
 });
 

@@ -455,6 +455,23 @@ export type StorageResolution = {
 let cached: StorageResolution | null = null;
 
 /**
+ * SQLite creates the database file, but not the folder around it. A fresh clone has no
+ * `.data` folder, so the path in `.env.example` could not be opened.
+ */
+function createParentFolder(getBuiltinModule: (id: string) => unknown, sqlitePath: string): void {
+  const fs = getBuiltinModule("node:fs") as { mkdirSync(path: string, options: { recursive: true }): void };
+  const { dirname } = getBuiltinModule("node:path") as { dirname(path: string): string };
+  try {
+    fs.mkdirSync(dirname(sqlitePath), { recursive: true });
+  } catch (error) {
+    // Only the error code: the detail string is shown by a health route, and the
+    // message from Node holds the full server path.
+    const code = (error as { code?: string }).code ?? "unknown error";
+    throw new Error(`cannot create the folder for QUEUEPROOF_SQLITE_PATH (${code}).`);
+  }
+}
+
+/**
  * Resolve durable storage from environment. Order matters: hosted libSQL wins so a
  * production deployment never silently falls back to an ephemeral local file.
  */
@@ -507,6 +524,7 @@ export function resolveStorage(env: Record<string, unknown>): StorageResolution 
       if (typeof DatabaseSync !== "function") {
         throw new Error("node:sqlite did not expose DatabaseSync.");
       }
+      createParentFolder(getBuiltinModule, sqlitePath);
       cached = {
         backend: backendLabel,
         database: new CompatDatabase(new SqliteExecutor(new DatabaseSync(sqlitePath))),
@@ -522,7 +540,7 @@ export function resolveStorage(env: Record<string, unknown>): StorageResolution 
       cached = {
         backend: "none",
         database: null,
-        detail: `node:sqlite unavailable: ${error instanceof Error ? error.message : "unknown error"}`,
+        detail: `SQLite storage unavailable: ${error instanceof Error ? error.message : "unknown error"}`,
       };
       return cached;
     }
