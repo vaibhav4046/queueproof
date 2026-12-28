@@ -161,7 +161,7 @@ describe(`API on ${libsqlUrl ? "a libSQL server" : "a SQLite file"}`, () => {
     const forged = await stack.call("/api/integrations/linear/callback?code=x&state=not-ours");
     expect(forged.headers.get("location")).toContain("linear=failed");
     const status = await stack.ok("/api/integrations/linear");
-    expect(status).toMatchObject({ status: "connected", scope: "read,issues:create" });
+    expect(status).toMatchObject({ status: "connected", scope: "read issues:create" });
     expect(JSON.stringify(status)).not.toContain("sim_access_");
   });
 

@@ -71,7 +71,7 @@ export function createFakeProviders() {
     const refresh = `sim_refresh_${randomUUID()}`;
     state.accessTokens.add(access);
     state.refreshTokens.add(refresh);
-    return { access_token: access, refresh_token: refresh, token_type: "Bearer", expires_in: state.expiresIn, scope: "read,issues:create" };
+    return { access_token: access, refresh_token: refresh, token_type: "Bearer", expires_in: state.expiresIn, scope: "read issues:create" };
   };
 
   async function hydra(request, url) {
