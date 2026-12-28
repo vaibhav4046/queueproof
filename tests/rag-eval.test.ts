@@ -178,19 +178,27 @@ describe("offline RAG evaluation", () => {
     let factsFound = 0;
     let falseAbstentions = 0;
     let abstained = 0;
+    // "Warned": the answer is not marked fully proven (partial or refused).
+    let warnedAnswerable = 0;
+    let warnedUnanswerable = 0;
     for (const item of heldOut.answerable) {
       const result = await ask(item.q);
+      if (result.validation.status !== "grounded") warnedAnswerable += 1;
       if (result.validation.status === "abstained") falseAbstentions += 1;
       if (item.facts.every((fact) => result.answer.toLowerCase().includes(fact.toLowerCase()))) factsFound += 1;
     }
     for (const q of heldOut.unanswerable) {
-      if ((await ask(q)).validation.status === "abstained") abstained += 1;
+      const { status } = (await ask(q)).validation;
+      if (status === "abstained") abstained += 1;
+      if (status !== "grounded") warnedUnanswerable += 1;
     }
     console.log([
       `HELD-OUT (${heldOut.answerable.length} answerable, ${heldOut.unanswerable.length} unanswerable)`,
       `  held-out answers with all facts  ${factsFound}/${heldOut.answerable.length}`,
       `  held-out correct abstention      ${abstained}/${heldOut.unanswerable.length}`,
       `  held-out false abstention        ${falseAbstentions}/${heldOut.answerable.length}`,
+      `  held-out warned, unanswerable    ${warnedUnanswerable}/${heldOut.unanswerable.length}  (higher is better)`,
+      `  held-out warned, answerable      ${warnedAnswerable}/${heldOut.answerable.length}  (lower is better)`,
     ].join("\n"));
   }, 60_000);
 });
