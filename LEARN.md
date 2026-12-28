@@ -289,3 +289,14 @@ same Node process. k6 has better thresholds and scenarios, but it is a separate 
 Add `--max-p95 <ms>` to `scripts/load-test.mjs`: after the table, set `process.exitCode = 1` when
 any path is slower than the limit, and print which one. Run it once with a limit of 1 ms to see
 it fail. Then you can say what your limit is and why.
+
+## The sign-in message that blamed the wrong person
+
+**Like you are five.** You post a letter and the post office is shut. A silly helper says "you
+wrote the address wrong". A good helper says "the post office is shut, try later".
+
+**As an engineer.** Every failure of `signInWithOtp` showed the same advice about the address.
+`@supabase/auth-js` marks a network failure or a gateway error as `AuthRetryableFetchError`, so
+the two cases can be told apart. `emailLinkErrorMessage` gives address advice only when the
+service answered and refused. A thrown error also used to leave the button spinning, and now
+ends in the same message. The test was written first and failed.

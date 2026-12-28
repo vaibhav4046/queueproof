@@ -579,6 +579,13 @@ describe("every screen state, at desktop and 320 px", () => {
         at(stack, "sign in", "/sign-in", "Sign in to QueueProof."),
         at(stack, "create account", "/sign-in?mode=signup", "Start your QueueProof."),
         at(stack, "sign-in link expired", "/sign-in?error=otp_expired", "Sign in to QueueProof."),
+        { name: "sign in, service does not answer", run: async (page) => {
+          await page.route("https://simulated.supabase.co/**", (route) => route.abort());
+          await open(stack, page, "/sign-in");
+          await page.getByLabel("Work email").fill("person@example.com");
+          await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+          await see(page, "Your email address is not the cause.");
+        } },
       ] },
     ];
     const problems: string[] = [];

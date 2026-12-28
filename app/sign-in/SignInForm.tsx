@@ -7,6 +7,7 @@ import {
   createQueueProofBrowserClient,
   type QueueProofBrowserConfig,
 } from "../../lib/supabase/client";
+import { emailLinkErrorMessage } from "../../lib/supabase/auth-errors";
 import type { QueueProofSocialProvider } from "../../lib/supabase/social-providers";
 import styles from "./sign-in.module.css";
 
@@ -88,20 +89,21 @@ export function SignInForm({
       setPending(false);
       return;
     }
-    const { error: authError } = await client.auth.signInWithOtp({
-      email: email.trim(),
-      options: {
-        emailRedirectTo: callbackUrl(),
-        shouldCreateUser: creating,
-      },
-    });
+    let authError: { name?: string; status?: number } | null | undefined;
+    try {
+      ({ error: authError } = await client.auth.signInWithOtp({
+        email: email.trim(),
+        options: {
+          emailRedirectTo: callbackUrl(),
+          shouldCreateUser: creating,
+        },
+      }));
+    } catch {
+      authError = undefined;
+    }
     setPending(false);
-    if (authError) {
-      setError(
-        creating
-          ? "We could not send the secure link. Check the address and try again."
-          : "We could not send the secure link. If you are new, create a workspace first.",
-      );
+    if (authError !== null) {
+      setError(emailLinkErrorMessage(authError, creating));
       return;
     }
     setSent(true);
