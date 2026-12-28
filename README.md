@@ -77,9 +77,9 @@ the scores show how the rules behave. They do not show accuracy on real data.
 
 | Check | Result |
 | --- | --- |
-| Screen states at 1280 and 320 px with no axe, reflow, small-text or cut-off-text fault | SCREENS |
-| Keyboard focus stops that can be seen and are not covered | STOPS |
-| Buttons and links that stay readable under the pointer | CONTROLS |
+| Screen states at 1280 and 320 px with no axe, reflow, small-text or cut-off-text fault | 265 of 265 |
+| Keyboard focus stops that can be seen and are not covered | 265 of 265 |
+| Buttons and links that stay readable under the pointer | 123 of 123 |
 
 `pnpm test:integration` sends 25 parallel writes to one task: 1 is accepted and 24 get 409.
 
@@ -114,8 +114,9 @@ again. A false reopen costs one click. A hidden task loses work.
 
 ### 2. A source that fails must not look like "no work"
 
-`pnpm eval:reliability` first showed two silent faults: a source that failed lost its tasks with
-no message, and a gateway page with status 200 counted as "no records".
+There were two silent faults. The code dropped a source that failed and said nothing (found by
+reading the code). A gateway page with status 200 counted as "no records" (measured by
+`pnpm eval:reliability`). Both are fixed.
 
 ```mermaid
 graph LR
