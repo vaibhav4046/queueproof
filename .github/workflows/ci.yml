@@ -67,6 +67,9 @@ jobs:
       - name: Run deterministic router benchmark
         run: pnpm benchmark:router
 
+      - name: Print the scorecard of the offline measurements
+        run: pnpm scorecard
+
       - name: Build production application
         run: pnpm build
 
