@@ -30,7 +30,7 @@ const safeUrl = (value: string | null) => (value && /^https?:\/\//i.test(value) 
  * Two builds hold the same task when they cite the same source record. This is looser
  * than the triage rule on purpose: an edited record stays on the same line of the chart.
  */
-export async function queueHistoryForWorkspace(workspaceId: string): Promise<QueueHistory> {
+export async function queueHistoryForWorkspace(workspaceId: string, seriesLimit = HISTORY_SERIES): Promise<QueueHistory> {
   await ensureCoreSchema();
   const db = requireDb();
   const latest = await db.prepare(
@@ -88,7 +88,7 @@ export async function queueHistoryForWorkspace(workspaceId: string): Promise<Que
   const lastBuild = iso(runs.at(-1)!.completedAt);
   const scoreNow = (line: (typeof series)[number]) =>
     line.points.at(-1)!.asOf === lastBuild ? line.points.at(-1)!.score : -1;
-  const shown = series.sort((a, b) => scoreNow(b) - scoreNow(a)).slice(0, HISTORY_SERIES);
+  const shown = series.sort((a, b) => scoreNow(b) - scoreNow(a)).slice(0, seriesLimit);
   return {
     builds: runs.map((run) => iso(run.completedAt)),
     series: shown.map(({ id, title, points }) => ({ id, title, points })),

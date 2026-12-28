@@ -27,6 +27,7 @@ import { createQueueProofBrowserClient } from "../lib/supabase/client";
 import { dateLabel } from "./date-label";
 
 import LinearConnection from "./components/LinearConnection";
+import DailyBrief from "./components/DailyBrief";
 import QueueHistoryChart from "./components/QueueHistoryChart";
 import insights from "./components/queue-insights.module.css";
 import { ASK_STREAM_TYPE, applyToolEvent, readAskStream, type ToolCall } from "../lib/ask-stream";
@@ -144,7 +145,7 @@ type QueueItem = {
   owner: string | null; project: string | null; customer: string | null; deadline: string | null;
   status: string; packetId: string; packet: Packet; triage?: Triage;
 };
-type QueueData = { generatedAt: string | null; items: QueueItem[] };
+type QueueData = { generatedAt: string | null; items: QueueItem[]; unansweredSources?: string[] };
 type AskData = {
   question?: string;
   workflow: LiveProofState;
@@ -1178,6 +1179,8 @@ function CommandScreen({ queue, verified, busy, readOnly, pendingPacketId, onTog
         </div>
       </div>
 
+      {Boolean(queue.unansweredSources?.length) && <div className="inline-warning" role="status"><CircleAlert size={14} aria-hidden="true" /><span>{queue.unansweredSources!.join(", ")} did not answer in the last build. Some tasks can be missing. Refresh to try again.</span></div>}
+
       {!queue.items.length ? (
         <div className="empty-command ember-surface">
           <EmberBackdrop placement="empty" state={busy ? "verifying" : verified.length ? "complete" : "idle"} />
@@ -1214,6 +1217,7 @@ function CommandScreen({ queue, verified, busy, readOnly, pendingPacketId, onTog
         </div>
       )}
       {!readOnly && <QueueHistoryChart builtAt={queue.generatedAt} />}
+      {!readOnly && <DailyBrief key={queue.generatedAt} />}
       <div className="method-strip"><span><ShieldCheck size={14} /> Ready sources only</span><span><Braces size={14} /> Clear ranking rules</span><span><FileCheck2 size={14} /> Same action plan in web and MCP</span></div>
     </section>
   );

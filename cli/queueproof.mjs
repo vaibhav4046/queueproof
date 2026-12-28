@@ -62,6 +62,8 @@ program.command("ask").argument("<question...>")
   });
 program.command("next").option("--limit <count>", "maximum actions", "10").action((options) =>
   tool("queueproof_get_next_actions", { limit: Number(options.limit) }));
+program.command("brief").description("the daily brief: priorities, changes and missing information").action(() =>
+  tool("queueproof_daily_brief", {}));
 program.command("changes").option("--limit <count>", "maximum snapshots", "20").action((options) =>
   tool("queueproof_list_queue_snapshots", { limit: Number(options.limit) }));
 

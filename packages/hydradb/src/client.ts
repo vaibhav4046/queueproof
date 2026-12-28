@@ -88,11 +88,13 @@ export class HydraDbClient {
       const requestId = response.headers.get("x-request-id");
       const text = await response.text();
       let parsed: unknown = null;
+      let unreadable = false;
       if (text) {
         try {
           parsed = JSON.parse(text);
         } catch {
           parsed = { message: text };
+          unreadable = true;
         }
       }
       if (!response.ok) {
@@ -111,6 +113,19 @@ export class HydraDbClient {
           latencyMs,
           error: redactSecrets(described.message),
           errorCode: described.code,
+        };
+      }
+      // A success status with a body that is not JSON is a gateway or proxy page. Treated
+      // as success, it looks like "no records", and the tasks of the source disappear.
+      if (unreadable) {
+        return {
+          ok: false,
+          status: response.status,
+          data: null,
+          requestId,
+          latencyMs,
+          error: "HydraDB sent a reply that is not JSON.",
+          errorCode: "INVALID_RESPONSE",
         };
       }
       return {

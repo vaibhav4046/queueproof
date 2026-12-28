@@ -24,14 +24,15 @@
 .table a, .note a { color: var(--ember-soft); text-decoration: underline; }
 
 /* The button moves below the task when the row cannot hold a readable title. */
-.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
-.row > :first-child { flex: 1 1 230px; min-width: 0; }
-.triage { flex: none; min-width: 76px; min-height: 36px; margin-left: auto; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: 10px; color: var(--paper); background: transparent; font: inherit; font-size: .78rem; cursor: pointer; }
+/* The line is on the row, so that a wrapped button stays with its own task. */
+.row { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: stretch; border-bottom: 1px solid var(--line); }
+.row > :first-child { flex: 1 1 230px; min-width: 0; border-bottom: 0; }
+.triage { flex: none; min-width: 76px; min-height: 36px; margin: 0 0 0 auto; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: 10px; color: var(--paper); background: transparent; font: inherit; font-size: .78rem; cursor: pointer; }
 .triage:hover { border-color: var(--ember-bright); }
 .triage:focus-visible { outline: 2px solid var(--ember-bright); outline-offset: 2px; }
 .triage:disabled { opacity: .55; cursor: progress; }
 .done strong { text-decoration: line-through; }
-.badge { display: inline-block; margin-left: 6px; color: var(--warning); font-size: .75rem; }
+.badge { display: block; color: var(--warning); font-size: .75rem; text-transform: none; }
 
 .calls { display: grid; gap: 4px; margin: 10px 0 0; padding: 0; list-style: none; font-size: .82rem; }
 .calls li { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -40,3 +41,23 @@
 .ok b { color: var(--success); }
 
 .button { display: inline-flex; margin-top: 10px; padding: 8px 14px; border: 1px solid var(--ember); border-radius: 10px; color: var(--paper); background: transparent; font: inherit; font-size: .86rem; cursor: pointer; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.button { gap: 8px; align-items: center; min-height: 36px; }
+.button:hover { background: rgba(255, 106, 0, .12); }
+.button:focus-visible { outline: 2px solid var(--ember-bright); outline-offset: 2px; }
+.button:disabled { opacity: .55; cursor: progress; }
+
+/* A long report: a readable line length, and space between the parts. */
+.brief { max-width: 72ch; font-size: .9rem; line-height: 1.6; overflow-wrap: anywhere; }
+.brief h3 { margin: 24px 0 10px; padding-top: 16px; border-top: 1px solid var(--hairline); color: var(--ember-soft); font-size: 1.05rem; font-weight: 700; }
+.brief p { margin: 6px 0; color: var(--paper-secondary); }
+.brief ul { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.brief li { display: grid; gap: 3px; }
+.brief li span { color: var(--paper-secondary); }
+.brief a { color: var(--ember-soft); text-decoration: underline; }
+.brief .warning { padding: 10px 12px; border: 1px solid var(--warning); border-radius: 10px; color: var(--warning); }
+
+@media (max-width: 520px) {
+  .triage { margin: 0 10px 10px auto; }
+}

@@ -92,6 +92,7 @@ describe("QueueProof MCP", () => {
     const names = Object.keys(server._registeredTools ?? {});
     expect(names).toContain("queueproof_search");
     expect(names).toContain("queueproof_get_execution_packet");
+    expect(names).toContain("queueproof_daily_brief");
     expect(names).not.toContain("queueproof_sync_connector");
     expect(names).not.toContain("queueproof_report_execution_result");
     expect(names).not.toContain("queueproof_propose_action");

@@ -1388,6 +1388,21 @@ export async function generateQueueForWorkspace(workspaceId: string, actorId: st
   return listQueueForWorkspace(workspaceId);
 }
 
+/**
+ * Sources that failed when this run was built. The run still holds the tasks of the
+ * other sources, so a screen must say that tasks can be missing.
+ */
+async function unansweredSourcesForRun(workspaceId: string, rankingRunId: string): Promise<string[]> {
+  const row = await requireDb().prepare(
+    `SELECT metadata_json AS metadataJson FROM audit_events
+     WHERE workspace_id = ? AND operation = 'queue.generate' AND target_id = ? AND outcome = 'success' LIMIT 1`,
+  ).bind(workspaceId, rankingRunId).first<{ metadataJson: string }>();
+  const diagnostics = row
+    ? (JSON.parse(row.metadataJson) as { diagnostics?: Array<{ ok?: boolean; providers?: string[] }> }).diagnostics ?? []
+    : [];
+  return [...new Set(diagnostics.filter((entry) => entry.ok === false).flatMap((entry) => entry.providers ?? []))].sort();
+}
+
 export async function listQueueForWorkspace(workspaceId: string) {
   await ensureCoreSchema();
   const latest = await requireDb()
@@ -1413,9 +1428,13 @@ export async function listQueueForWorkspace(workspaceId: string) {
     )
     .bind(workspaceId, latest.id)
     .all<Record<string, unknown>>();
-  const triage = await triageForRun(workspaceId, latest.id);
+  const [triage, unansweredSources] = await Promise.all([
+    triageForRun(workspaceId, latest.id),
+    unansweredSourcesForRun(workspaceId, latest.id),
+  ]);
   return {
     generatedAt: latest.completed_at,
+    unansweredSources,
     items: rows.results.map((row) => ({
       ...row,
       triage: triage.get(String(row.taskId)),

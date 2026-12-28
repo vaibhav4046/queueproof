@@ -214,4 +214,28 @@ describe(`API on ${libsqlUrl ? "a libSQL server" : "a SQLite file"}`, () => {
     expect(stack.fake.state.revoked).toContain("refresh_token");
     expect((await stack.ok("/api/integrations/linear")).status).toBe("not_connected");
   });
+
+  it("writes the daily brief for the owner only, as JSON and as a file", async () => {
+    const data = await stack.ok("/api/queue/brief");
+    expect(data.brief.sections.map((section: { id: string }) => section.id)).toEqual(["first", "then", "changed", "missing", "waiting", "done"]);
+    expect(data.markdown).toContain("**SIMULATED DATA.**");
+    const file = await stack.call("/api/queue/brief?format=markdown");
+    expect(file.headers.get("content-type")).toContain("text/markdown");
+    expect(file.headers.get("content-disposition")).toMatch(/attachment; filename="queueproof-brief-\d{4}-\d{2}-\d{2}\.md"/);
+    expect(await file.text()).toBe(data.markdown);
+    expect((await fetch(`${stack.origin}/api/queue/brief`)).status).toBe(401);
+  });
+
+  it("names a source that failed in the last build", async () => {
+    stack.fake.state.fault = (connectorId) => connectorId === "sim-github"
+      ? new Response('{"code":"INTERNAL","message":"Simulated"}', { status: 500 }) : null;
+    try {
+      await stack.ok("/api/queue", { method: "POST" });
+    } finally {
+      stack.fake.state.fault = null;
+    }
+    expect((await stack.ok("/api/queue")).unansweredSources).toEqual(["github"]);
+    expect((await stack.ok("/api/queue/brief")).brief.warnings[0]).toContain("github did not answer");
+  });
+
 });

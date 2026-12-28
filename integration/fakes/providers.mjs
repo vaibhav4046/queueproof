@@ -50,6 +50,8 @@ export function createFakeProviders() {
     /** Set to a promise to hold retrieval answers. Used to prove that the stream is live. */
     gate: /** @type {Promise<void> | null} */ (null),
     queryCount: 0,
+    /** Answers a retrieval call with a fault. Return null to answer as normal. */
+    fault: /** @type {null | ((connectorId: string | undefined) => Response | null)} */ (null),
     codes: new Map(),
     accessTokens: new Set(),
     refreshTokens: new Set(),
@@ -86,6 +88,8 @@ export function createFakeProviders() {
       state.queryCount += 1;
       if (state.gate) await state.gate;
       const wanted = body.metadata_filters?.connector_id;
+      const faulted = state.fault?.(wanted);
+      if (faulted) return faulted;
       const found = state.records.filter((item) => !wanted || `sim-${item.provider}` === wanted);
       return json({
         sources: found.map((item) => ({

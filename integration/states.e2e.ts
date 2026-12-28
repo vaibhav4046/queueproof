@@ -168,6 +168,11 @@ describe("every screen state, at desktop and 320 px", () => {
       await stack.connectSources();
       problems.push(...await walk(stack, "no queue yet", [
         at(stack, "queue", "/queue", "Your sources are verified."),
+        { name: "daily brief before the first build", run: async (page) => {
+          await open(stack, page, "/queue");
+          await page.getByRole("button", { name: "Show the brief" }).click();
+          await see(page, "No queue has been built yet.");
+        } },
         { name: "queue while it builds", run: async (page) => {
           const release = await hold(page, "/api/queue", "POST");
           await open(stack, page, "/queue");
@@ -276,6 +281,31 @@ describe("every screen state, at desktop and 320 px", () => {
           await fail(page, "/api/queue", "POST");
           await open(stack, page, "/queue");
           await page.getByRole("button", { name: "Refresh today" }).click();
+          await see(page, "Simulated failure.");
+        }),
+
+        at(stack, "queue, a source did not answer", "/queue", "did not answer in the last build", (page) =>
+          page.route("**/api/queue", async (route) => {
+            const response = await route.fetch();
+            await route.fulfill({ response, json: { ...await response.json(), unansweredSources: ["github"] } });
+          })),
+        queue("daily brief", async (page) => {
+          await open(stack, page, "/queue");
+          await page.getByRole("button", { name: "Show the brief" }).click();
+          // The heading, not the text: the note above the button also says "do first".
+          await page.getByRole("heading", { name: "Do first" }).waitFor();
+        }),
+        queue("daily brief, writing", async (page) => {
+          const release = await hold(page, "/api/queue/brief");
+          await open(stack, page, "/queue");
+          await page.getByRole("button", { name: "Show the brief" }).click();
+          await see(page, "Writing the brief");
+          return release;
+        }),
+        queue("daily brief, failed", async (page) => {
+          await fail(page, "/api/queue/brief");
+          await open(stack, page, "/queue");
+          await page.getByRole("button", { name: "Show the brief" }).click();
           await see(page, "Simulated failure.");
         }),
 

@@ -1772,3 +1772,8 @@ h1 { text-wrap: balance; }
 
 /* The open account menu covers this button. Hide it, so that no part of it is a small target. */
 .app-sidebar .sidebar-bottom:has(.account-menu[open]) .command-trigger { visibility: hidden; }
+
+/* On a phone the large score goes on the line of the priority label, below the task number. */
+@media (max-width: 520px) {
+  .command-screen .hero-packet .hero-score { top: 54px; }
+}
