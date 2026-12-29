@@ -6,12 +6,10 @@ Date: 2026-12-28. Written in a cloud session.
 
 | Item | State |
 | --- | --- |
-| Work branch | `gap-proof-2`. CI is green. |
-| `main` | `cde3a78`. **Older than `gap-proof-2`**, which has product changes since then. |
-| Live site | <https://queueproof.vercel.app> runs `cde3a78`, deployment `dpl_Es7DPKDazvD5t69pLtUqK7nojfWQ`. |
-| Model check on the live site | **Off.** The three settings are not in Vercel. |
-| Previous live version | `cf2520a`, deployment `dpl_2cQekKq3pZuYqwgeHVUqCeC7gB2e`. Promote it in Vercel to undo. |
-| Pull request | None. |
+| `main` | `4f6b644`, the merge of [pull request 43](https://github.com/vaibhav4046/queueproof/pull/43). CI passed. |
+| Live site | <https://queueproof.vercel.app> runs `4f6b644`, deployment `dpl_CmhfW6sri9B6RnRSC5hVc5ZtoaxM`. |
+| Model check on the live site | **Off** unless its three settings are in Vercel (4.1). |
+| Previous live version | `7a8afad`, deployment `dpl_EPmqU21h83DG11W6iNC7xqPgFRxe`. Promote it in Vercel to undo. |
 
 ## 2. Get the code
 
@@ -22,11 +20,11 @@ git fetch origin
 ```
 
 ```bash
-git checkout gap-proof-2
+git checkout main
 ```
 
 ```bash
-git pull --ff-only origin gap-proof-2
+git pull --ff-only origin main
 ```
 
 ```bash
@@ -34,7 +32,7 @@ pnpm install --frozen-lockfile
 ```
 
 If `git pull` refuses, you have local commits or changes. Do not force. Look at them first with
-`git status` and `git log origin/gap-proof-2..HEAD`.
+`git status` and `git log origin/main..HEAD`.
 
 Needs Node.js 22.13 or newer, pnpm 10.33 and Google Chrome.
 
@@ -84,7 +82,7 @@ QUEUEPROOF_JUDGE_API_KEY=your-key
 ```
 
 4. **Deployments**, the current Production one, **Redeploy**.
-5. Check that <https://queueproof.vercel.app/api/health/live> still shows `cde3a78`.
+5. Check that <https://queueproof.vercel.app/api/health/live> still shows the same commit.
 6. Sign in. Ask about something that your records mention but do not answer.
    - "The answer check found that the cited records do not state what was asked": it works.
    - "The answer check did not run": the key, address or model is wrong, or a limit is used up.
@@ -93,20 +91,9 @@ QUEUEPROOF_JUDGE_API_KEY=your-key
 ### 4.2 Test the live site signed in (do this even without 4.1)
 
 Nothing signed in was tested on the live site. Sign in, open **Today**, press **Show the brief**.
-This version adds three database tables, made at first use. If you see an error, roll back
-(section 1) and keep the message.
+If you see an error, roll back (section 1) and keep the message.
 
-### 4.3 Put this branch on the live site (optional)
-
-Do this only after 4.0 and a green CI run. It changes the live site.
-
-```bash
-git push origin origin/gap-proof-2:main
-```
-
-This must be a fast-forward. If git refuses it, stop. Do not force.
-
-### 4.4 Connect a real Linear account
+### 4.3 Connect a real Linear account
 
 Never done. Follow [DEMO.md, "Connect a real Linear account"](DEMO.md#connect-a-real-linear-account).
 The requests were compared with the real Linear API without a login:
@@ -115,7 +102,7 @@ The requests were compared with the real Linear API without a login:
 pnpm check:linear
 ```
 
-### 4.5 Housekeeping
+### 4.4 Housekeeping
 
 - Delete the Vercel tokens that you made for the cloud session. They could not see the project.
 - In the cloud environment settings, the key saved for `api.openai.com` is a Groq key.
@@ -192,7 +179,7 @@ Real HydraDB was not used in any measurement. No screen reader was used.
 ## 8. Text to paste into Claude Code on your computer
 
 ```
-Read AGENTS.md and HANDOFF.md in this repository. Work on branch gap-proof-2.
+Read AGENTS.md and HANDOFF.md in this repository. Work on a new branch from main.
 Do not force, do not rewrite history, do not push to main unless I say so in this chat.
 Never ask me to paste a key into the chat, and never commit one.
 A number counts only if a committed command prints it.
