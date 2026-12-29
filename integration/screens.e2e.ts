@@ -86,6 +86,9 @@ describe("every screen and state, at desktop and 320 px", () => {
       await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.closest("[role=dialog]")))).toBe(true);
       found.push(...await check(page, "data /queue task open"));
       await page.getByRole("button", { name: "Send for review" }).click();
+      // The click moves to another page. Its title is empty for a moment while it arrives.
+      await page.waitForURL("**/approvals");
+      await expect.poll(() => page.title()).toBe("Review changes · QueueProof");
       found.push(...await check(page, "data /queue review form"));
       await visit(page, "/");
       await page.getByLabel("Cross-source proof question").fill("Who will ship the AUTH-41 fix?");
