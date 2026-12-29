@@ -29,7 +29,7 @@ These pictures are of the real app with a new, empty workspace (`pnpm screenshot
 You need Node.js 22.13 or newer and pnpm 10.33.
 
 ```bash
-git clone -b gap-proof-2 https://github.com/vaibhav4046/queueproof && cd queueproof && corepack enable && pnpm install --frozen-lockfile && pnpm local
+git clone https://github.com/vaibhav4046/queueproof && cd queueproof && corepack enable && pnpm install --frozen-lockfile && pnpm local
 ```
 
 It builds the app, then prints an address and an owner key. It listens on your computer only.
@@ -166,9 +166,9 @@ graph LR
   if it had records in one of the last 20 builds.
 - The filter for records that give orders is a keyword list. Rewording passes it. The
   protection is that a person approves each change.
-- The hosted app at <https://queueproof.vercel.app> is built from `main`, which does not have the
-  latest work of this branch. `/api/health/live` shows the commit that it runs. It needs sign-in,
-  and the signed-in screens were not tested there. Public access is off.
+- The hosted app at <https://queueproof.vercel.app> is built from `main`.
+  `/api/health/live` shows the commit that it runs. It needs sign-in, and the signed-in screens
+  were not tested there. Public access is off.
 - axe and these checks find only a part of accessibility faults. No screen reader was used. The
   browser checks run in Google Chrome only.
 - A mark has two states: open and done. There is no snooze.
